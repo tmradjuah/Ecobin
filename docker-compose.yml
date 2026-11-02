@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # ===================================================================
+  # 1. DATABASE UTAMA: PostgreSQL (Master Data, Tasks, Telemetry)
+  # ===================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: ecobin_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ecobin_db
+      POSTGRES_USER: ecobin_admin
+      POSTGRES_PASSWORD: ecobin_secret_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecobin_admin -d ecobin_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================================================================
+  # 2. ATOMIC LOCK ENGINE: Redis (BR-02 Anti Collision Mutex)
+  # ===================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: ecobin_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================================================================
+  # 3. IOT MESSAGE BROKER: Eclipse Mosquitto MQTT
+  # ===================================================================
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: ecobin_mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883" # Standard MQTT
+      - "9001:9001" # WebSocket MQTT
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+
+volumes:
+  postgres_data:
+  redis_data:
+  mosquitto_data:
+  mosquitto_log:

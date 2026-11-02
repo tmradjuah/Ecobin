@@ -1,0 +1,31 @@
+{
+  "name": "ecobin-server",
+  "version": "1.0.0",
+  "description": "Backend Core API, WebSocket, and Atomic Lock Engine for EcoBin Smart Waste Monitoring System - Universitas Islam Madura (UIM)",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node tests/api_test.js"
+  },
+  "keywords": [
+    "ecobin",
+    "iot",
+    "smart-waste",
+    "atomic-lock",
+    "websocket",
+    "uim"
+  ],
+  "author": "Tim Pengembang EcoBin UIM",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.1",
+    "mqtt": "^5.10.1",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0"
+  }
+}

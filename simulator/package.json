@@ -1,0 +1,10 @@
+{
+  "name": "ecobin-simulator",
+  "version": "1.0.0",
+  "description": "IoT Telemetry and GPS Fleet Simulator for EcoBin",
+  "main": "iot_simulator.js",
+  "scripts": {
+    "start": "node iot_simulator.js"
+  },
+  "license": "MIT"
+}
