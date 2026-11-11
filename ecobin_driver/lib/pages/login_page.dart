@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../services/auth_service.dart';
 import 'home_page.dart';
+import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -526,7 +527,7 @@ class _LoginPageState extends State<LoginPage> {
                                 child: Text(
                                   'Akun demo: budi@ecobin.id / password123',
                                   style: TextStyle(
-                                    color: outline.withOpacity(0.9),
+                                    color: outline.withValues(alpha: 0.9),
                                     fontSize: 12,
                                     decoration: TextDecoration.underline,
                                     decorationStyle: TextDecorationStyle.dotted,
@@ -534,6 +535,47 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Link to Google SSO Registration (Stitch Screen)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Petugas baru?',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const RegisterPage(),
+                                    ),
+                                  );
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    'Daftar via Google SSO',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: primary,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

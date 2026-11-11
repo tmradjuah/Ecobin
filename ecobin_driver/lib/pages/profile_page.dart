@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../services/auth_service.dart';
 import '../services/supabase_client.dart';
-import 'login_page.dart';
+import 'register_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final Map<String, dynamic>? initialProfile;
@@ -129,7 +129,7 @@ class _ProfilePageState extends State<ProfilePage> {
       }
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
+        MaterialPageRoute(builder: (_) => const RegisterPage()),
         (route) => false,
       );
     }
@@ -400,12 +400,15 @@ class _ProfilePageState extends State<ProfilePage> {
                       color: onSurface,
                     ),
                   ),
-                  Text(
-                    'Konfigurasi Operasional',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: outline,
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      'Konfigurasi Operasional',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: outline,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -413,20 +416,17 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 12),
 
               // Card Kelompok Pengaturan
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x08000000),
-                      blurRadius: 14,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                elevation: 0,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFF0F0FA)),
+                  ),
+                  child: Column(
+                    children: [
                     // Item 1: Bantuan & FAQ
                     ListTile(
                       onTap: () {
@@ -581,6 +581,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
               ),
+            ),
               const SizedBox(height: 24),
 
               // --- 4. TOMBOL KELUAR DARI AKUN (MERAH LEMBUT) ---

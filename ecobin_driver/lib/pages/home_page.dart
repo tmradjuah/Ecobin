@@ -5,8 +5,10 @@ import '../services/auth_service.dart';
 import '../services/bin_service.dart';
 import '../services/supabase_client.dart';
 import '../services/task_service.dart';
-import 'login_page.dart';
+import 'register_page.dart';
 import 'profile_page.dart';
+import 'notification_page.dart';
+import 'bin_detail_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -37,26 +39,6 @@ class _HomePageState extends State<HomePage> {
   void _initDemoData() {
     _demoBins = [
       {
-        'id': 'TS-001',
-        'code_name': 'Kantin Utama – Area Barat',
-        'building': 'Kantin Barat',
-        'location_detail': 'Dekat Meja Utama',
-        'category': 'Organik',
-        'fill_percentage': 95,
-        'status': 'KRITIS',
-        'updated_text': '2 mnt lalu',
-      },
-      {
-        'id': 'TS-002',
-        'code_name': 'Gedung A – Lantai 1',
-        'building': 'Gedung A',
-        'location_detail': 'Lobby Depan',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 92,
-        'status': 'KRITIS',
-        'updated_text': '5 mnt lalu',
-      },
-      {
         'id': 'TS-004',
         'code_name': 'Tong TB-04 (Rektorat)',
         'building': 'Gedung Rektorat Lt. 1, UIM',
@@ -64,17 +46,53 @@ class _HomePageState extends State<HomePage> {
         'category': 'Anorganik & Plastik',
         'fill_percentage': 96,
         'status': 'KRITIS',
-        'updated_text': '10 mnt lalu',
+        'task_status': 'LOCKED_BY_ME',
+        'locked_by': 'Budi Santoso',
+        'locked_code': 'PTG-01',
+        'locked_time': '10 mnt lalu',
+        'updated_text': '2 mnt lalu',
+      },
+      {
+        'id': 'TS-001',
+        'code_name': 'Kantin Utama – Area Barat',
+        'building': 'Kantin Barat',
+        'location_detail': 'Lantai 1 (Lobby Depan)',
+        'category': 'Organik',
+        'fill_percentage': 95,
+        'status': 'KRITIS',
+        'task_status': 'WAITING',
+        'locked_by': null,
+        'locked_code': null,
+        'locked_time': null,
+        'updated_text': '12 mnt lalu',
+      },
+      {
+        'id': 'TS-002',
+        'code_name': 'Gedung A – Lantai 1',
+        'building': 'Gedung A',
+        'location_detail': 'Lantai 1 (Lobby)',
+        'category': 'Anorganik & Plastik',
+        'fill_percentage': 92,
+        'status': 'KRITIS',
+        'task_status': 'LOCKED_BY_OTHER',
+        'locked_by': 'Ahmad Fauzi',
+        'locked_code': 'PTG-02',
+        'locked_time': '10:15 WIB (5 menit lalu)',
+        'updated_text': '18 mnt lalu',
       },
       {
         'id': 'TS-003',
         'code_name': 'Gedung B – Perpustakaan',
         'building': 'Gedung B',
-        'location_detail': 'Lantai 2 Koridor Perpustakaan',
+        'location_detail': 'Lantai 2 Koridor',
         'category': 'Kertas & Plastik',
         'fill_percentage': 82,
         'status': 'PERLU_DIPANTAU',
-        'updated_text': '8 mnt lalu',
+        'task_status': 'WAITING',
+        'locked_by': null,
+        'locked_code': null,
+        'locked_time': null,
+        'updated_text': '35 mnt lalu',
       },
       {
         'id': 'TS-005',
@@ -84,7 +102,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Anorganik & Plastik',
         'fill_percentage': 45,
         'status': 'AMAN',
-        'updated_text': '15 mnt lalu',
+        'updated_text': 'Update 15 mnt lalu',
       },
       {
         'id': 'TS-006',
@@ -94,7 +112,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Organik',
         'fill_percentage': 30,
         'status': 'AMAN',
-        'updated_text': '25 mnt lalu',
+        'updated_text': 'Update 25 mnt lalu',
       },
       {
         'id': 'TS-007',
@@ -104,7 +122,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Kertas & Plastik',
         'fill_percentage': 60,
         'status': 'AMAN',
-        'updated_text': '30 mnt lalu',
+        'updated_text': 'Update 30 mnt lalu',
       },
       {
         'id': 'TS-008',
@@ -114,7 +132,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Anorganik & Plastik',
         'fill_percentage': 25,
         'status': 'AMAN',
-        'updated_text': '1 jam lalu',
+        'updated_text': 'Update 1 jam lalu',
       },
       {
         'id': 'TS-009',
@@ -124,7 +142,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Organik',
         'fill_percentage': 50,
         'status': 'AMAN',
-        'updated_text': '1 jam lalu',
+        'updated_text': 'Update 1 jam lalu',
       },
       {
         'id': 'TS-010',
@@ -134,7 +152,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Organik',
         'fill_percentage': 40,
         'status': 'AMAN',
-        'updated_text': '2 jam lalu',
+        'updated_text': 'Update 2 jam lalu',
       },
       {
         'id': 'TS-011',
@@ -144,7 +162,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Anorganik & Plastik',
         'fill_percentage': 55,
         'status': 'AMAN',
-        'updated_text': '3 jam lalu',
+        'updated_text': 'Update 3 jam lalu',
       },
       {
         'id': 'TS-012',
@@ -154,7 +172,7 @@ class _HomePageState extends State<HomePage> {
         'category': 'Campuran',
         'fill_percentage': 35,
         'status': 'AMAN',
-        'updated_text': '4 jam lalu',
+        'updated_text': 'Update 4 jam lalu',
       },
     ];
 
@@ -174,7 +192,7 @@ class _HomePageState extends State<HomePage> {
       final tasks = await _taskService.fetch();
       if (!mounted) return;
       setState(() {
-        if (profile != null) _profile = profile;
+        _profile = profile;
         _taskList = tasks;
       });
     } catch (e) {
@@ -274,16 +292,156 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _claimBinTask(Map<String, dynamic> bin) async {
+    if (bin['task_status'] == 'LOCKED_BY_OTHER') {
+      _showCollisionDialog(
+        bin['code_name'] ?? 'Tong Sampah',
+        bin['locked_by'] ?? 'Petugas Lain',
+      );
+      return;
+    }
+
+    if (AppConfig.isConfigured && bin['task_id'] != null) {
+      try {
+        final result = await _taskService.claim(bin['task_id'].toString());
+        if (result['code'] == 'TASK_ALREADY_LOCKED') {
+          _showCollisionDialog(
+            bin['code_name'] ?? 'Tong Sampah',
+            'Petugas lain',
+          );
+          return;
+        }
+      } catch (_) {}
+    }
+
+    setState(() {
+      bin['task_status'] = 'LOCKED_BY_ME';
+      bin['locked_by'] = _profile?['name'] ?? 'Budi Santoso';
+    });
+
+    _showSuccessDialog(
+      'Tugas Berhasil Diambil!',
+      'Anda resmi mengunci ${bin['code_name']} (Atomic Lock Aktif).',
+    );
+  }
+
+  void _openBinDetail(Map<String, dynamic> bin) async {
+    if (bin['task_status'] == 'LOCKED_BY_OTHER') {
+      _showCollisionDialog(
+        bin['code_name'] ?? 'Tong Sampah',
+        bin['locked_by'] ?? 'Petugas Lain',
+      );
+      return;
+    }
+
+    final binData = {
+      'id': bin['id'] ?? 'TS-001',
+      'code_name': bin['code_name'] ?? 'Tong Kampus',
+      'building': bin['building'] ?? 'Kampus UIM',
+      'location_detail': bin['location_detail'] ?? 'Lantai 1',
+      'category': bin['category'] ?? 'Organik',
+      'fill_percentage': bin['fill_percentage'] ?? 95,
+      'status': (bin['fill_percentage'] as num? ?? 0) >= 80 ? 'KRITIS' : 'AMAN',
+      'current_volume_liter':
+          (((bin['fill_percentage'] as num? ?? 90) / 100) * 120).round(),
+      'capacity_liter': 120,
+      'detected_time': bin['updated_text'] ?? '12 mnt lalu',
+      'last_emptied_time': '07:30 WIB',
+      'is_online': true,
+    };
+
+    final res = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => BinDetailPage(bin: binData)),
+    );
+
+    if (res != null && mounted) {
+      setState(() {
+        final fill = (res['fill_percentage'] as num?)?.toInt() ?? 0;
+        bin['fill_percentage'] = fill;
+        bin['status'] = res['status'] ?? (fill >= 80 ? 'KRITIS' : 'AMAN');
+        if (fill <= 10) {
+          bin['task_status'] = 'COMPLETED';
+          bin['updated_text'] = 'Baru saja';
+        }
+      });
+    }
+  }
+
+  void _showCollisionDialog(String binName, String lockedBy) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.lock_rounded, color: Color(0xFFBA1A1A)),
+            SizedBox(width: 8),
+            Text('Pencegahan Bentrokan!'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFDAD6),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.shield_rounded, color: Color(0xFFBA1A1A)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Atomic Mutex: $binName sedang dikunci oleh $lockedBy.',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF93000A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Sistem EcoBin mencegah dua petugas mengambil tugas yang sama. Anda dapat memilih tugas penjemputan lainnya.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF3F493F)),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF15803D),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Paham'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _emptyDemoBin(String binId, String name) async {
     setState(() {
       final idx = _demoBins.indexWhere((b) => b['id'] == binId);
       if (idx != -1) {
         _demoBins[idx]['fill_percentage'] = 5;
         _demoBins[idx]['status'] = 'AMAN';
+        _demoBins[idx]['task_status'] = 'COMPLETED';
         _demoBins[idx]['updated_text'] = 'Baru saja';
       }
     });
-    _showSuccessDialog('Berhasil Dikosongkan', '$name kini tercatat kosong (5%).');
+    _showSuccessDialog('Tugas Diselesaikan', '$name telah ditandai kosong (5%).');
   }
 
   void _showSuccessDialog(String title, String desc) {
@@ -325,7 +483,7 @@ class _HomePageState extends State<HomePage> {
     }
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
+      MaterialPageRoute(builder: (_) => const RegisterPage()),
       (route) => false,
     );
   }
@@ -351,196 +509,136 @@ class _HomePageState extends State<HomePage> {
     const primaryContainer = Color(0xFF15803D);
     const secondaryContainer = Color(0xFF82F5C1);
     const onSecondaryContainer = Color(0xFF00714E);
-    const surfaceContainer = Color(0xFFEAEDFF);
     const surfaceContainerHigh = Color(0xFFE2E7FF);
     const surfaceContainerLow = Color(0xFFF2F3FF);
     const errorContainer = Color(0xFFFFDAD6);
     const errorColor = Color(0xFFBA1A1A);
-    const tertiaryContainer = Color(0xFFC34500);
-    const tertiaryFixed = Color(0xFFFFDBCE);
-    const tertiary = Color(0xFF9A3500);
 
     return Scaffold(
       backgroundColor: surfaceColor,
-      appBar: _currentTabIndex == 2
-          ? null
-          : PreferredSize(
-        preferredSize: const Size.fromHeight(64),
-        child: Container(
-          color: surfaceColor,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          alignment: Alignment.bottomCenter,
-          child: SafeArea(
-            bottom: false,
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Logo + EcoBin UIM Tag
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: surfaceContainer,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.recycling_rounded,
-                            size: 22,
-                            color: primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'EcoBin',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: primary,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: secondaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'UIM',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Profile Avatar + Shift Status
-                  Row(
-                    children: [
-                      InkWell(
-                        onTap: () => _toggleShift(_profile?['shift_status'] != 'AKTIF'),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _profile?['shift_status'] == 'AKTIF'
-                                ? const Color(0xFFD3FFD5)
-                                : surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: _profile?['shift_status'] == 'AKTIF'
-                                      ? primaryContainer
-                                      : Colors.grey,
-                                  shape: BoxShape.circle,
+      appBar: _currentTabIndex == 0
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(60),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x0A000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Brand Logo & UIM Chip
+                        Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: secondaryContainer.withAlpha(90),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.recycling_rounded,
+                                  color: primary,
+                                  size: 22,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _profile?['shift_status'] == 'AKTIF'
-                                    ? 'Shift Aktif'
-                                    : 'Off Shift',
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'EcoBin',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: primary,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: secondaryContainer,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'UIM',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: _profile?['shift_status'] == 'AKTIF'
-                                      ? primary
-                                      : onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: onSecondaryContainer,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      PopupMenuButton<String>(
-                        onSelected: (val) {
-                          if (val == 'logout') _logout();
-                          if (val == 'profile') setState(() => _currentTabIndex = 2);
-                        },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            enabled: false,
-                            child: Text(
-                              '${_profile?['name'] ?? 'Petugas'}\n${_profile?['points'] ?? 0} Poin Keaktifan',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: onSurface,
+                        // Profile Avatar
+                        InkWell(
+                          onTap: () => setState(() => _currentTabIndex = 2),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: primary.withAlpha(70),
+                                width: 1.5,
                               ),
                             ),
-                          ),
-                          const PopupMenuDivider(),
-                          const PopupMenuItem(
-                            value: 'profile',
-                            child: Row(
-                              children: [
-                                Icon(Icons.person_outline, size: 18, color: primary),
-                                SizedBox(width: 8),
-                                Text('Lihat Profil Lengkap'),
-                              ],
-                            ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'logout',
-                            child: Row(
-                              children: [
-                                Icon(Icons.logout, size: 18, color: Colors.red),
-                                SizedBox(width: 8),
-                                Text('Keluar Akun', style: TextStyle(color: Colors.red)),
-                              ],
-                            ),
-                          ),
-                        ],
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: surfaceContainer,
-                          child: Text(
-                            _initials(_profile?['name']?.toString()),
-                            style: const TextStyle(
-                              color: primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                            child: CircleAvatar(
+                              radius: 15,
+                              backgroundColor: surfaceContainerHigh,
+                              backgroundImage: _profile?['avatar_url'] != null &&
+                                      _profile!['avatar_url'].toString().isNotEmpty
+                                  ? NetworkImage(_profile!['avatar_url'].toString())
+                                  : null,
+                              child: _profile?['avatar_url'] == null ||
+                                      _profile!['avatar_url'].toString().isEmpty
+                                  ? Text(
+                                      _initials(_profile?['name']?.toString()),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: primary,
+                                      ),
+                                    )
+                                  : null,
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ),
-      ),
+            )
+          : null,
       body: _currentTabIndex == 2
           ? ProfilePage(
               initialProfile: _profile,
               onShiftChanged: _load,
             )
-          : StreamBuilder<List<Map<String, dynamic>>>(
+          : _currentTabIndex == 1
+              ? NotificationPage(
+                  onTaskClaimed: _load,
+                )
+              : SafeArea(
+                  bottom: false,
+                  child: StreamBuilder<List<Map<String, dynamic>>>(
         stream: AppConfig.isConfigured ? _binService.stream() : null,
         builder: (context, snapshot) {
           final liveBins = snapshot.data;
@@ -568,9 +666,10 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                // 1. Sapaan Petugas & Header Ringkas
+                // 1. Sapaan Petugas & Header Ringkas (Stitch Style)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
@@ -587,17 +686,17 @@ class _HomePageState extends State<HomePage> {
                           Text(
                             _profile?['name']?.toString() ?? 'Budi Santoso',
                             style: const TextStyle(
-                              fontSize: 22,
+                              fontSize: 24,
                               fontWeight: FontWeight.bold,
                               color: onSurface,
-                              letterSpacing: -0.3,
+                              letterSpacing: -0.4,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
-                              vertical: 3,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
                               color: surfaceContainerHigh,
@@ -608,10 +707,10 @@ class _HomePageState extends State<HomePage> {
                               children: [
                                 Icon(
                                   Icons.badge_outlined,
-                                  size: 13,
+                                  size: 14,
                                   color: primary,
                                 ),
-                                SizedBox(width: 4),
+                                SizedBox(width: 5),
                                 Text(
                                   'Petugas Kebersihan Kampus UIM',
                                   style: TextStyle(
@@ -958,7 +1057,7 @@ class _HomePageState extends State<HomePage> {
                   },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
-                    height: 52,
+                    height: 56,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                       color: surfaceContainerHigh,
@@ -1036,6 +1135,7 @@ class _HomePageState extends State<HomePage> {
           );
         },
       ),
+    ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -1060,17 +1160,16 @@ class _HomePageState extends State<HomePage> {
                   onTap: () => setState(() => _currentTabIndex = 0),
                 ),
                 _buildNavItem(
-                  icon: Icons.notifications_rounded,
+                  icon: Icons.notifications_none_rounded,
                   label: 'Notifikasi',
                   badgeText: '3',
                   isSelected: _currentTabIndex == 1,
                   onTap: () {
                     setState(() => _currentTabIndex = 1);
-                    _snack('3 Notifikasi status tong sampah kritis');
                   },
                 ),
                 _buildNavItem(
-                  icon: Icons.person_rounded,
+                  icon: Icons.person_outline_rounded,
                   label: 'Profil',
                   isSelected: _currentTabIndex == 2,
                   onTap: () {
@@ -1157,254 +1256,446 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildStitchBinCard(Map<String, dynamic> bin) {
     final fill = (bin['fill_percentage'] as num?)?.toInt() ?? 0;
-    final isCritical = fill >= 90;
-    final isWarning = fill >= 80 && fill < 90;
+    final isUrgent = fill >= 80;
+    final isLockedByOther = bin['task_status'] == 'LOCKED_BY_OTHER';
+    final isLockedByMe = bin['task_status'] == 'LOCKED_BY_ME';
+    final isWaiting = bin['task_status'] == 'WAITING' || bin['task_status'] == null;
 
-    final accentColor = isCritical
-        ? const Color(0xFFBA1A1A)
-        : isWarning
-            ? const Color(0xFFC34500)
+    // Card border / accent styling persis notification_page.dart
+    final Color cardBorder = isLockedByOther
+        ? const Color(0xFFFFD54F) // Amber border when locked by other
+        : isUrgent
+            ? const Color(0xFFFFCDD2) // Red tint border when urgent
+            : const Color(0xFFE2E7FF); // Soft blue border
+
+    final Color accentColor = isLockedByOther
+        ? const Color(0xFF6F7A6E)
+        : isUrgent
+            ? const Color(0xFFBA1A1A)
             : const Color(0xFF15803D);
-
-    final pillBg = isCritical
-        ? const Color(0xFFFFDAD6)
-        : isWarning
-            ? const Color(0xFFFFDBCE)
-            : const Color(0xFF82F5C1);
-
-    final pillText = isCritical
-        ? const Color(0xFFBA1A1A)
-        : isWarning
-            ? const Color(0xFF9A3500)
-            : const Color(0xFF00714E);
-
-    final statusText = isCritical
-        ? 'Segera dikosongkan'
-        : isWarning
-            ? 'Perlu dipantau'
-            : 'Kondisi aman';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cardBorder, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 14,
+            color: Color(0x06000000),
+            blurRadius: 12,
             offset: Offset(0, 3),
           ),
         ],
       ),
-      child: ClipRRect(
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            // Left Accent Bar Indicator
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 5,
-              child: Container(color: accentColor),
-            ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openBinDetail(bin),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header Row
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Icon Container (42x42 persis notification_page)
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: isLockedByOther
+                            ? const Color(0xFFF2F3FF)
+                            : isLockedByMe
+                                ? const Color(0xFFFFECEB)
+                                : isUrgent
+                                    ? const Color(0xFFFFECEB)
+                                    : const Color(0xFFD3FFD5),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          isLockedByOther
+                              ? Icons.lock_outline_rounded
+                              : isUrgent
+                                  ? Icons.delete_outline_rounded
+                                  : Icons.recycling_rounded,
+                          size: 22,
+                          color: isLockedByOther
+                              ? const Color(0xFF6F7A6E)
+                              : isUrgent
+                                  ? const Color(0xFFBA1A1A)
+                                  : const Color(0xFF00652C),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
 
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header Card
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${bin['category'] ?? 'Sampah'} • ${bin['building'] ?? '-'}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF3F493F),
-                              ),
+                    // Title & Badges
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            bin['code_name']?.toString() ?? '-',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF131B2E),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              bin['code_name']?.toString() ?? '-',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF131B2E),
+                          ),
+                          const SizedBox(height: 4),
+
+                          // Status pill row
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (isLockedByOther)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF2F3FF),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.lock_rounded,
+                                        size: 11,
+                                        color: Color(0xFF3F493F),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Sudah Diambil • ${bin['locked_by']}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF3F493F),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (isLockedByMe)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD3FFD5),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 11,
+                                        color: Color(0xFF00652C),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Sedang Anda Kerjakan',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF00652C),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isUrgent
+                                        ? const Color(0xFFFFDAD6)
+                                        : const Color(0xFFD3FFD5),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        isUrgent
+                                            ? Icons.error_outline_rounded
+                                            : Icons.check_circle_rounded,
+                                        size: 11,
+                                        color: isUrgent
+                                            ? const Color(0xFFBA1A1A)
+                                            : const Color(0xFF00652C),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        isUrgent
+                                            ? 'Segera Dikosongkan'
+                                            : 'Kondisi Aman',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: isUrgent
+                                              ? const Color(0xFFBA1A1A)
+                                              : const Color(0xFF00652C),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                              Text(
+                                '$fill% ${isUrgent ? 'penuh' : 'kapasitas'}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: accentColor,
+                                ),
+                              ),
+                              Text(
+                                '• ${bin['updated_text'] ?? "2 mnt lalu"}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF6F7A6E),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+
+                          // Location
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 13,
+                                color: Color(0xFF6F7A6E),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '${bin['location_detail'] ?? bin['building'] ?? '-'}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF6F7A6E),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+
+                    // Code Tag (misal TS-001)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F3FF),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        bin['id']?.toString() ?? 'TS-001',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF6F7A6E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Meter Progress Bar (height 6dp persis notification_page)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: fill / 100,
+                    minHeight: 6,
+                    backgroundColor: const Color(0xFFF2F3FF),
+                    valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Warning Alert Box jika Terkunci oleh Petugas Lain
+                if (isLockedByOther) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF9E6),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFFE082)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.lock_rounded,
+                              size: 14,
+                              color: Color(0xFF795548),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Tugas sedang ditangani oleh Petugas ${bin['locked_by']} (${bin['locked_code'] ?? 'PTG-02'})',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF5D4037),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Terkunci sejak ${bin['locked_time'] ?? 'Baru saja'}. Tidak dapat diambil oleh petugas lain.',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF6D4C41),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                // Tombol Aksi (Persis notification_page.dart)
+                SizedBox(
+                  height: 46,
+                  child: isLockedByOther
+                      ? InkWell(
+                          onTap: () => _showCollisionDialog(
+                            bin['code_name'] ?? 'Tong Sampah',
+                            bin['locked_by'] ?? 'Petugas Lain',
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
                             decoration: BoxDecoration(
-                              color: pillBg,
-                              borderRadius: BorderRadius.circular(14),
+                              color: const Color(0xFFE5E7EB),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isCritical)
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    margin: const EdgeInsets.only(right: 4),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFBA1A1A),
-                                      shape: BoxShape.circle,
+                            child: Center(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.lock_rounded,
+                                    size: 16,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Ditugaskan kepada ${bin['locked_by']}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF6B7280),
                                     ),
                                   ),
-                                Text(
-                                  '$fill% Penuh',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: pillText,
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : isLockedByMe
+                          ? ElevatedButton.icon(
+                              onPressed: () => _emptyDemoBin(
+                                bin['id'] as String,
+                                bin['code_name'] as String,
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF006C4A),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Tandai Selesai Dikosongkan',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          : (isUrgent && isWaiting)
+                              ? ElevatedButton.icon(
+                                  onPressed: () => _claimBinTask(bin),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF15803D),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.bookmark_add_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Ambil Tugas',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              : ElevatedButton.icon(
+                                  onPressed: () => _openBinDetail(bin),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFEAEDFF),
+                                    foregroundColor: const Color(0xFF131B2E),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.visibility_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Pantau Tong Ini',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            statusText,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: pillText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Progress Bar Meter
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: fill / 100,
-                      minHeight: 10,
-                      backgroundColor: const Color(0xFFE2E7FF),
-                      valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Metadata Location & Update Time
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.near_me_outlined,
-                            size: 14,
-                            color: Color(0xFF6F7A6E),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            bin['location_detail']?.toString() ?? '-',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6F7A6E),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.schedule_outlined,
-                            size: 14,
-                            color: Color(0xFF6F7A6E),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            bin['updated_text']?.toString() ?? 'Update 5 mnt lalu',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6F7A6E),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Tombol Aksi Jempol (52dp ergonomics)
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (isCritical || isWarning) {
-                          _emptyDemoBin(
-                            bin['id'] as String,
-                            bin['code_name'] as String,
-                          );
-                        } else {
-                          _snack('Status ${bin['code_name']} dalam kondisi aman.');
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: (isCritical || isWarning)
-                            ? const Color(0xFF15803D)
-                            : const Color(0xFFE2E7FF),
-                        foregroundColor: (isCritical || isWarning)
-                            ? Colors.white
-                            : const Color(0xFF131B2E),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            (isCritical || isWarning)
-                                ? Icons.delete_sweep_rounded
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: (isCritical || isWarning)
-                                ? Colors.white
-                                : const Color(0xFF00652C),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            (isCritical || isWarning)
-                                ? 'Kosongkan Sekarang'
-                                : 'Pantau Tong Ini',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1472,7 +1763,7 @@ class _HomePageState extends State<HomePage> {
                   active ? 'Pelacakan GPS aktif' : 'Privasi aktif (GPS mati)',
                   style: const TextStyle(fontSize: 12),
                 ),
-                activeColor: const Color(0xFF15803D),
+                activeThumbColor: const Color(0xFF15803D),
               ),
               const Divider(),
               ListTile(
@@ -1540,7 +1831,6 @@ class _HomePageState extends State<HomePage> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -1552,35 +1842,60 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.flag_rounded, color: color, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  bin?['code_name']?.toString() ??
-                      task['bin_id']?.toString() ??
-                      '-',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            final binMap = bin ?? {
+              'id': task['bin_id'] ?? task['id'],
+              'code_name': task['bin_id'] ?? 'Tong TB',
+              'building': task['note'] ?? 'Kampus UIM',
+              'location_detail': 'Kampus UIM',
+              'category': 'Umum',
+              'fill_percentage': 90,
+              'status': 'KRITIS',
+            };
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => BinDetailPage(bin: binMap)),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.flag_rounded, color: color, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        bin?['code_name']?.toString() ??
+                            task['bin_id']?.toString() ??
+                            '-',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                    ),
+                    action,
+                  ],
                 ),
-              ),
-              action,
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  task['note']?.toString() ?? 'Tugas pengosongan tong kampus',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF3F493F)),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${task['id']} • ${bin?['building'] ?? 'Kampus UIM'}',
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF6F7A6E)),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            task['note']?.toString() ?? 'Tugas pengosongan tong kampus',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF3F493F)),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${task['id']} • ${bin?['building'] ?? 'Kampus UIM'}',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF6F7A6E)),
-          ),
-        ],
+        ),
       ),
     );
   }

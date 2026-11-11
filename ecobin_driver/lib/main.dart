@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
-import 'pages/home_page.dart';
-import 'pages/login_page.dart';
+import 'pages/register_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,12 +29,7 @@ class EcoBinApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
       ),
-      home: _initialPage(),
+      home: const RegisterPage(),
     );
-  }
-
-  Widget _initialPage() {
-    // Sementara langsung arahkan ke HomePage (Beranda Pemantauan)
-    return const HomePage();
   }
 }
