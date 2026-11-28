@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ecobin_driver (Chrome Port 3000)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "cwd": "ecobin_driver",
+      "args": [
+        "-d",
+        "chrome",
+        "--web-port=3000"
+      ]
+    }
+  ]
+}

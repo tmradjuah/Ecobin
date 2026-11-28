@@ -4,15 +4,18 @@ import '../config.dart';
 import '../services/auth_service.dart';
 import '../services/supabase_client.dart';
 import 'register_page.dart';
+import 'admin_bin_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final Map<String, dynamic>? initialProfile;
   final VoidCallback? onShiftChanged;
+  final ValueChanged<Map<String, dynamic>>? onProfileUpdated;
 
   const ProfilePage({
     super.key,
     this.initialProfile,
     this.onShiftChanged,
+    this.onProfileUpdated,
   });
 
   @override
@@ -27,17 +30,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    _profile = widget.initialProfile ?? {
-      'name': 'Budi Santoso',
-      'email': 'budi@ecobin.id',
-      'employee_code': 'PTG-01',
-      'role': 'DRIVER',
-      'shift_status': 'AKTIF',
-      'shift_start': '06:00',
-      'shift_end': '14:00',
-      'points': 1250,
-      'motto': 'Menjaga kampus asri, langkah kecil bernilai ibadah.',
-    };
+    _profile = widget.initialProfile ?? AuthService.activeProfile;
     _fetchProfile();
   }
 
@@ -135,6 +128,110 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _showEditProfileDialog() {
+    final nameCtrl = TextEditingController(
+      text: _profile?['name']?.toString() ?? '',
+    );
+    final emailCtrl = TextEditingController(
+      text: _profile?['email']?.toString() ?? '',
+    );
+    final mottoCtrl = TextEditingController(
+      text: _profile?['motto']?.toString() ?? '',
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.manage_accounts_rounded, color: Color(0xFF00652C)),
+            SizedBox(width: 8),
+            Text(
+              'Edit Profil Petugas',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Nama Lengkap / Panggilan',
+                  hintText: 'Contoh: Tamara',
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: emailCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Email Akun Google',
+                  hintText: 'Contoh: tamara@gmail.com',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: mottoCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Motto Petugas',
+                  prefixIcon: const Icon(Icons.format_quote_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00652C),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () {
+              final updated = Map<String, dynamic>.from(_profile ?? {});
+              if (nameCtrl.text.trim().isNotEmpty) {
+                updated['name'] = nameCtrl.text.trim();
+              }
+              if (emailCtrl.text.trim().isNotEmpty) {
+                updated['email'] = emailCtrl.text.trim();
+              }
+              if (mottoCtrl.text.trim().isNotEmpty) {
+                updated['motto'] = mottoCtrl.text.trim();
+              }
+              setState(() => _profile = updated);
+              AuthService.setActiveProfile(updated);
+              widget.onProfileUpdated?.call(updated);
+              Navigator.pop(ctx);
+              _snack('Profil berhasil diperbarui!');
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -221,14 +318,27 @@ class _ProfilePageState extends State<ProfilePage> {
                           CircleAvatar(
                             radius: 46,
                             backgroundColor: surfaceContainer,
-                            child: Text(
-                              _initials(name),
-                              style: const TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                color: primary,
-                              ),
-                            ),
+                            backgroundImage: (_profile?['avatar_url'] != null &&
+                                    _profile!['avatar_url']
+                                        .toString()
+                                        .isNotEmpty)
+                                ? NetworkImage(
+                                    _profile!['avatar_url'].toString(),
+                                  )
+                                : null,
+                            child: (_profile?['avatar_url'] != null &&
+                                    _profile!['avatar_url']
+                                        .toString()
+                                        .isNotEmpty)
+                                ? null
+                                : Text(
+                                    _initials(name),
+                                    style: const TextStyle(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      color: primary,
+                                    ),
+                                  ),
                           ),
                           Positioned(
                             bottom: -8,
@@ -361,6 +471,35 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+
+                      // Tombol Edit Info Profil
+                      OutlinedButton.icon(
+                        onPressed: _showEditProfileDialog,
+                        icon: const Icon(
+                          Icons.edit_rounded,
+                          size: 14,
+                          color: primary,
+                        ),
+                        label: const Text(
+                          'Edit Info Profil',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: primary,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: primary.withAlpha(80)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -427,6 +566,52 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   child: Column(
                     children: [
+                    // Item Admin: Panel Admin Kelola Tong
+                    ListTile(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminBinPage(),
+                          ),
+                        );
+                      },
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F8F0),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.admin_panel_settings_rounded,
+                          color: primary,
+                          size: 22,
+                        ),
+                      ),
+                      title: const Row(
+                        children: [
+                          Text(
+                            'Panel Admin Tempat Sampah',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.bold,
+                              color: onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      subtitle: const Text(
+                        'Atur jumlah tong, tambah, edit status & volume dummy',
+                        style: TextStyle(fontSize: 12, color: outline),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: outline,
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 68),
+
                     // Item 1: Bantuan & FAQ
                     ListTile(
                       onTap: () {

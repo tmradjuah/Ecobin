@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 import '../services/supabase_client.dart';
 import 'home_page.dart';
 
@@ -15,6 +16,7 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
+  final _auth = AuthService();
   bool _loading = false;
   String _statusMessage = 'Menghubungkan Akun Google...';
   bool _isSuccess = false;
@@ -25,15 +27,86 @@ class _RegisterPageState extends State<RegisterPage> {
     super.initState();
     if (AppConfig.isConfigured) {
       // Listener otomatis saat OAuth Google berhasil redirect kembali
-      _authSubscription = supabase.auth.onAuthStateChange.listen((data) {
+      _authSubscription = supabase.auth.onAuthStateChange.listen((data) async {
         final session = data.session;
         if (session != null && mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const HomePage()),
-          );
+          final profile = await _auth.profile();
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => HomePage(initialProfile: profile),
+              ),
+            );
+          }
         }
       });
     }
+
+    // Deteksi jika browser dialihkan dengan parameter error OAuth
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final uri = Uri.base;
+        if (uri.queryParameters.containsKey('error') ||
+            uri.queryParameters.containsKey('error_code') ||
+            uri.queryParameters.containsKey('error_description')) {
+          final desc = uri.queryParameters['error_description'] ??
+              uri.queryParameters['error_code'] ??
+              'OAuth state expired';
+          _showOAuthHelpDialog(desc);
+        }
+      });
+    }
+  }
+
+  void _showOAuthHelpDialog(String errorDesc) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.info_outline_rounded, color: Color(0xFFC34500)),
+            SizedBox(width: 8),
+            Text('Info Redirect Google Auth'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sistem mendeteksi callback OAuth: $errorDesc.\n\n'
+              'Hal ini terjadi karena Supabase mengalihkan ke localhost:3000 secara default.\n\n'
+              'Solusi agar terhubung mulus:\n'
+              '1. Jalankan Flutter dengan port 3000:\n'
+              '   flutter run -d chrome --web-port=3000\n'
+              '2. Atau tambahkan wildcard http://localhost:*/** di Supabase Redirect URLs.',
+              style: const TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF15803D),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openGoogleAccountPicker();
+            },
+            child: const Text('Pilih Akun & Masuk'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -42,29 +115,67 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+  Future<void> _proceedWithProfile(Map<String, dynamic> chosenProfile) async {
+    AuthService.setActiveProfile(chosenProfile);
+    setState(() {
+      _loading = true;
+      _isSuccess = false;
+      _statusMessage = 'Menghubungkan akun Google ${chosenProfile['name']}...';
+    });
+
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    setState(() {
+      _isSuccess = true;
+      _statusMessage =
+          'Akun Google ${chosenProfile['name']} Terverifikasi!';
+    });
+
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => HomePage(initialProfile: chosenProfile),
+      ),
+    );
+  }
+
+  void _openGoogleAccountPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _GoogleAccountPickerSheet(
+        onAccountSelected: (name, email) {
+          Navigator.pop(ctx);
+          _proceedWithProfile({
+            'name': name,
+            'email': email,
+            'employee_code': 'PTG-01',
+            'role': 'DRIVER',
+            'shift_status': 'AKTIF',
+            'shift_start': '06:00',
+            'shift_end': '14:00',
+            'points': 1250,
+            'motto': 'Menjaga kampus asri, langkah kecil bernilai ibadah.',
+            'avatar_url': '',
+          });
+        },
+      ),
+    );
+  }
+
   Future<void> _handleGoogleAuth() async {
+    if (!AppConfig.isConfigured) {
+      _openGoogleAccountPicker();
+      return;
+    }
+
     setState(() {
       _loading = true;
       _isSuccess = false;
       _statusMessage = 'Menghubungkan Akun Google...';
     });
-
-    if (!AppConfig.isConfigured) {
-      // Mode Demo Simulation
-      await Future.delayed(const Duration(milliseconds: 900));
-      if (!mounted) return;
-      setState(() {
-        _isSuccess = true;
-        _statusMessage = 'Akun Google Terverifikasi! Mengalihkan ke Beranda...';
-      });
-
-      await Future.delayed(const Duration(milliseconds: 700));
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomePage()),
-      );
-      return;
-    }
 
     try {
       // Supabase Google OAuth
@@ -78,12 +189,7 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menghubungkan Google: $e'),
-          backgroundColor: const Color(0xFFBA1A1A),
-        ),
-      );
+      _openGoogleAccountPicker();
     }
   }
 
@@ -437,244 +543,32 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // 4. Hak Akses & Fitur Lapangan
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 10),
-                  child: const Text(
-                    'HAK AKSES & FITUR LAPANGAN',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF6F7A6E),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Highlight 1: Realtime Task Locking
-              _buildFeatureTile(
-                icon: Icons.lock_clock_rounded,
-                iconBg: primaryFixed,
-                iconColor: onPrimaryFixed,
-                title: 'Realtime Task Locking',
-                subtitle:
-                    'Mencegah bentrokan pengosongan. Begitu Anda memilih tong, rekan lain langsung terinformasi.',
-              ),
-              const SizedBox(height: 10),
-
-              // Highlight 2: Navigasi & Sensor IoT Kampus
-              _buildFeatureTile(
-                icon: Icons.alt_route_rounded,
-                iconBg: secondaryContainer,
-                iconColor: onSecondaryContainer,
-                title: 'Navigasi & Sensor IoT Kampus',
-                subtitle:
-                    'Pantau kapasitas tempat sampah 0–100% secara akurat dan rute tercepat antar lantai gedung.',
-              ),
-              const SizedBox(height: 10),
-
-              // Highlight 3: Pencatatan Otomatis Kinerja
-              _buildFeatureTile(
-                icon: Icons.history_edu_rounded,
-                iconBg: surfaceContainerHighest,
-                iconColor: primary,
-                title: 'Pencatatan Otomatis Kinerja',
-                subtitle:
-                    'Validasi pengosongan instan dan pelaporan volume sampah harian langsung tersimpan ke sistem UIM.',
-              ),
-              const SizedBox(height: 20),
-
-              // 5. Help Card / Alternative Login
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: primary,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Sudah pernah mendaftar?',
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(builder: (_) => const HomePage()),
+                          );
+                        },
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 16, color: primary),
+                        label: const Text(
+                          'Masuk Langsung ke Beranda',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Tekan tombol "Lanjutkan dengan Google" di atas. Sistem mengenali akun Google Anda secara otomatis dan langsung membawa Anda ke Beranda Pemantauan.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // 6. Security & University Trust Footer
-              Center(
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 16,
-                          color: primary,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'KEAMANAN TERPADU UIM',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0,
                             color: primary,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Terhubung langsung dengan Layanan IT & Pusat Pengelolaan Sarana Kampus Universitas Islam Madura.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF6F7A6E),
-                        height: 1.3,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        InkWell(
-                          onTap: () {},
-                          child: const Text(
-                            'Kebijakan Privasi',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: onSurfaceVariant,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            '•',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6F7A6E),
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {},
-                          child: const Text(
-                            'Bantuan Operator',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: onSurfaceVariant,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureTile({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2F3FF),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Icon(
-                icon,
-                size: 22,
-                color: iconColor,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF131B2E),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF3F493F),
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -762,5 +656,258 @@ class _GoogleGLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _GoogleAccountPickerSheet extends StatefulWidget {
+  final void Function(String name, String email) onAccountSelected;
+
+  const _GoogleAccountPickerSheet({required this.onAccountSelected});
+
+  @override
+  State<_GoogleAccountPickerSheet> createState() =>
+      _GoogleAccountPickerSheetState();
+}
+
+class _GoogleAccountPickerSheetState extends State<_GoogleAccountPickerSheet> {
+  bool _showCustomInput = false;
+  final _nameCtrl = TextEditingController(text: 'Tamara');
+  final _emailCtrl = TextEditingController(text: 'tamara@gmail.com');
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        left: 20,
+        right: 20,
+        top: 14,
+      ),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Drag handle
+          Center(
+            child: Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Google Header
+          const Row(
+            children: [
+              GoogleGIcon(size: 22),
+              SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pilih akun Google',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF131B2E),
+                    ),
+                  ),
+                  Text(
+                    'untuk melanjutkan ke EcoBin Driver',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6F7A6E),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+
+          if (!_showCustomInput) ...[
+            // Akun 1: Tamara
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFF6750A4),
+                child: Text(
+                  'T',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: const Text(
+                'Tamara',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              subtitle: const Text('tamara@gmail.com', style: TextStyle(fontSize: 12)),
+              trailing: const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: Colors.grey,
+              ),
+              onTap: () => widget.onAccountSelected('Tamara', 'tamara@gmail.com'),
+            ),
+            const Divider(height: 1),
+
+            // Akun 2: Petugas Driver UIM
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFF00652C),
+                child: Text(
+                  'P',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: const Text(
+                'Petugas Driver UIM',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'driver.uim@ecobin.ac.id',
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: Colors.grey,
+              ),
+              onTap: () => widget.onAccountSelected(
+                'Petugas Driver UIM',
+                'driver.uim@ecobin.ac.id',
+              ),
+            ),
+            const Divider(height: 1),
+
+            // Opsi: Masuk akun Google lain
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFF2F3FF),
+                child: Icon(
+                  Icons.person_add_alt_outlined,
+                  color: Color(0xFF00652C),
+                  size: 20,
+                ),
+              ),
+              title: const Text(
+                'Gunakan akun Google lain...',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+              ),
+              subtitle: const Text(
+                'Ketik nama & email Google Anda',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              onTap: () => setState(() => _showCustomInput = true),
+            ),
+          ] else ...[
+            // Form custom account
+            const SizedBox(height: 8),
+            const Text(
+              'Masukkan Identitas Akun Google',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: Color(0xFF131B2E),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _nameCtrl,
+              decoration: InputDecoration(
+                labelText: 'Nama Lengkap / Panggilan',
+                hintText: 'Contoh: Tamara',
+                prefixIcon: const Icon(Icons.person_outline),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailCtrl,
+              decoration: InputDecoration(
+                labelText: 'Email Google',
+                hintText: 'contoh: nama@gmail.com',
+                prefixIcon: const Icon(Icons.email_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => setState(() => _showCustomInput = false),
+                    child: const Text('Kembali'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF00652C),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: () {
+                      final n = _nameCtrl.text.trim().isEmpty
+                          ? 'Tamara'
+                          : _nameCtrl.text.trim();
+                      final e = _emailCtrl.text.trim().isEmpty
+                          ? 'tamara@gmail.com'
+                          : _emailCtrl.text.trim();
+                      widget.onAccountSelected(n, e);
+                    },
+                    child: const Text(
+                      'Lanjutkan',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 

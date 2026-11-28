@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../services/auth_service.dart';
 import '../services/bin_service.dart';
+import '../services/bin_store.dart';
 import '../services/supabase_client.dart';
 import '../services/task_service.dart';
 import 'register_page.dart';
 import 'profile_page.dart';
 import 'notification_page.dart';
 import 'bin_detail_page.dart';
+import 'admin_bin_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final Map<String, dynamic>? initialProfile;
+  const HomePage({super.key, this.initialProfile});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -21,172 +24,45 @@ class _HomePageState extends State<HomePage> {
   final _auth = AuthService();
   final _binService = BinService();
   final _taskService = TaskService();
+  final _binStore = BinStore.instance;
 
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _taskList = [];
-  List<Map<String, dynamic>> _demoBins = [];
   bool _savingShift = false;
-  bool _showAllBins = false;
   int _currentTabIndex = 0;
+
+  List<Map<String, dynamic>> get _demoBins => _binStore.bins;
 
   @override
   void initState() {
     super.initState();
+    _binStore.addListener(_onStoreChanged);
     _initDemoData();
     _load();
   }
 
-  void _initDemoData() {
-    _demoBins = [
-      {
-        'id': 'TS-004',
-        'code_name': 'Tong TB-04 (Rektorat)',
-        'building': 'Gedung Rektorat Lt. 1, UIM',
-        'location_detail': 'Lobby Utama Rektorat',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 96,
-        'status': 'KRITIS',
-        'task_status': 'LOCKED_BY_ME',
-        'locked_by': 'Budi Santoso',
-        'locked_code': 'PTG-01',
-        'locked_time': '10 mnt lalu',
-        'updated_text': '2 mnt lalu',
-      },
-      {
-        'id': 'TS-001',
-        'code_name': 'Kantin Utama – Area Barat',
-        'building': 'Kantin Barat',
-        'location_detail': 'Lantai 1 (Lobby Depan)',
-        'category': 'Organik',
-        'fill_percentage': 95,
-        'status': 'KRITIS',
-        'task_status': 'WAITING',
-        'locked_by': null,
-        'locked_code': null,
-        'locked_time': null,
-        'updated_text': '12 mnt lalu',
-      },
-      {
-        'id': 'TS-002',
-        'code_name': 'Gedung A – Lantai 1',
-        'building': 'Gedung A',
-        'location_detail': 'Lantai 1 (Lobby)',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 92,
-        'status': 'KRITIS',
-        'task_status': 'LOCKED_BY_OTHER',
-        'locked_by': 'Ahmad Fauzi',
-        'locked_code': 'PTG-02',
-        'locked_time': '10:15 WIB (5 menit lalu)',
-        'updated_text': '18 mnt lalu',
-      },
-      {
-        'id': 'TS-003',
-        'code_name': 'Gedung B – Perpustakaan',
-        'building': 'Gedung B',
-        'location_detail': 'Lantai 2 Koridor',
-        'category': 'Kertas & Plastik',
-        'fill_percentage': 82,
-        'status': 'PERLU_DIPANTAU',
-        'task_status': 'WAITING',
-        'locked_by': null,
-        'locked_code': null,
-        'locked_time': null,
-        'updated_text': '35 mnt lalu',
-      },
-      {
-        'id': 'TS-005',
-        'code_name': 'Fakultas Teknik & Sains',
-        'building': 'Gedung FST',
-        'location_detail': 'Hall Depan Lab Komputer',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 45,
-        'status': 'AMAN',
-        'updated_text': 'Update 15 mnt lalu',
-      },
-      {
-        'id': 'TS-006',
-        'code_name': 'Fakultas Pertanian (FP)',
-        'building': 'Gedung FP',
-        'location_detail': 'Samping Green House',
-        'category': 'Organik',
-        'fill_percentage': 30,
-        'status': 'AMAN',
-        'updated_text': 'Update 25 mnt lalu',
-      },
-      {
-        'id': 'TS-007',
-        'code_name': 'Masjid Kampus UIM',
-        'building': 'Masjid Jami UIM',
-        'location_detail': 'Serambi Tempat Wudhu',
-        'category': 'Kertas & Plastik',
-        'fill_percentage': 60,
-        'status': 'AMAN',
-        'updated_text': 'Update 30 mnt lalu',
-      },
-      {
-        'id': 'TS-008',
-        'code_name': 'Gedung Pascasarjana',
-        'building': 'Gedung Pasca',
-        'location_detail': 'Lobby Tengah Lt. 1',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 25,
-        'status': 'AMAN',
-        'updated_text': 'Update 1 jam lalu',
-      },
-      {
-        'id': 'TS-009',
-        'code_name': 'Asrama Mahasiswa Putra',
-        'building': 'Asrama Putra',
-        'location_detail': 'Pintu Gerbang Barat',
-        'category': 'Organik',
-        'fill_percentage': 50,
-        'status': 'AMAN',
-        'updated_text': 'Update 1 jam lalu',
-      },
-      {
-        'id': 'TS-010',
-        'code_name': 'Asrama Mahasiswa Putri',
-        'building': 'Asrama Putri',
-        'location_detail': 'Pintu Gerbang Timur',
-        'category': 'Organik',
-        'fill_percentage': 40,
-        'status': 'AMAN',
-        'updated_text': 'Update 2 jam lalu',
-      },
-      {
-        'id': 'TS-011',
-        'code_name': 'Gedung Olahraga & Seni (GOR)',
-        'building': 'GOR UIM',
-        'location_detail': 'Pintu Lapangan Futsal',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 55,
-        'status': 'AMAN',
-        'updated_text': 'Update 3 jam lalu',
-      },
-      {
-        'id': 'TS-012',
-        'code_name': 'Gerbang Utama & Pos Keamanan',
-        'building': 'Pos Satpam Utama',
-        'location_detail': 'Pintu Masuk Kampus',
-        'category': 'Campuran',
-        'fill_percentage': 35,
-        'status': 'AMAN',
-        'updated_text': 'Update 4 jam lalu',
-      },
-    ];
+  @override
+  void dispose() {
+    _binStore.removeListener(_onStoreChanged);
+    super.dispose();
+  }
 
-    _profile = {
-      'name': 'Budi Santoso',
-      'employee_code': 'PTG-01',
-      'role': 'DRIVER',
-      'shift_status': 'AKTIF',
-      'points': 1250,
-    };
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _initDemoData() {
+    _profile = widget.initialProfile ?? AuthService.activeProfile;
   }
 
   Future<void> _load() async {
-    if (!AppConfig.isConfigured) return;
+    if (!AppConfig.isConfigured) {
+      if (widget.initialProfile != null || _profile != null) {
+        return;
+      }
+      _profile = AuthService.activeProfile;
+      return;
+    }
     try {
       final profile = await _auth.profile();
       final tasks = await _taskService.fetch();
@@ -211,7 +87,11 @@ class _HomePageState extends State<HomePage> {
         _profile = updated;
         _savingShift = false;
       });
-      _snack(value ? 'Shift Aktif: GPS Pelacakan Aktif' : 'Shift Nonaktif: Privasi Dijaga');
+      _snack(
+        value
+            ? 'Shift Aktif: GPS Pelacakan Aktif'
+            : 'Shift Nonaktif: Privasi Dijaga',
+      );
       return;
     }
 
@@ -238,7 +118,10 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _claim(Map<String, dynamic> task) async {
     if (!AppConfig.isConfigured) {
-      _showSuccessDialog('Tugas Berhasil Diklaim', 'Anda telah mengunci tugas ini (Atomic Lock aktif).');
+      _showSuccessDialog(
+        'Tugas Berhasil Diklaim',
+        'Anda telah mengunci tugas ini (Atomic Lock aktif).',
+      );
       return;
     }
 
@@ -275,7 +158,10 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _complete(Map<String, dynamic> task) async {
     if (!AppConfig.isConfigured) {
-      _showSuccessDialog('Status Diperbarui!', 'Data IoT telah diperbarui ke status aman.');
+      _showSuccessDialog(
+        'Status Diperbarui!',
+        'Data IoT telah diperbarui ke status aman.',
+      );
       return;
     }
 
@@ -293,11 +179,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _claimBinTask(Map<String, dynamic> bin) async {
+    final binId = (bin['id'] ?? bin['bin_id']).toString();
+    final binName =
+        (bin['code_name'] ?? bin['bin_name'] ?? 'Tong Sampah').toString();
     if (bin['task_status'] == 'LOCKED_BY_OTHER') {
-      _showCollisionDialog(
-        bin['code_name'] ?? 'Tong Sampah',
-        bin['locked_by'] ?? 'Petugas Lain',
-      );
       return;
     }
 
@@ -306,7 +191,7 @@ class _HomePageState extends State<HomePage> {
         final result = await _taskService.claim(bin['task_id'].toString());
         if (result['code'] == 'TASK_ALREADY_LOCKED') {
           _showCollisionDialog(
-            bin['code_name'] ?? 'Tong Sampah',
+            binName,
             'Petugas lain',
           );
           return;
@@ -314,38 +199,36 @@ class _HomePageState extends State<HomePage> {
       } catch (_) {}
     }
 
-    setState(() {
-      bin['task_status'] = 'LOCKED_BY_ME';
-      bin['locked_by'] = _profile?['name'] ?? 'Budi Santoso';
-    });
+    _binStore.claimTask(
+      binId,
+      driverName: _profile?['name'] ?? 'Budi Santoso',
+      driverCode: _profile?['employee_code'] ?? 'PTG-01',
+    );
 
     _showSuccessDialog(
       'Tugas Berhasil Diambil!',
-      'Anda resmi mengunci ${bin['code_name']} (Atomic Lock Aktif).',
+      'Anda resmi mengunci $binName (Atomic Lock Aktif).',
     );
   }
 
   void _openBinDetail(Map<String, dynamic> bin) async {
     if (bin['task_status'] == 'LOCKED_BY_OTHER') {
-      _showCollisionDialog(
-        bin['code_name'] ?? 'Tong Sampah',
-        bin['locked_by'] ?? 'Petugas Lain',
-      );
       return;
     }
 
     final binData = {
-      'id': bin['id'] ?? 'TS-001',
-      'code_name': bin['code_name'] ?? 'Tong Kampus',
-      'building': bin['building'] ?? 'Kampus UIM',
-      'location_detail': bin['location_detail'] ?? 'Lantai 1',
+      'id': bin['id'] ?? bin['bin_id'] ?? 'TS-001',
+      'code_name': bin['code_name'] ?? bin['bin_name'] ?? 'Tong Kampus',
+      'building': bin['building'] ?? bin['location'] ?? 'Kampus UIM',
+      'location_detail':
+          bin['location_detail'] ?? bin['location'] ?? 'Lantai 1',
       'category': bin['category'] ?? 'Organik',
       'fill_percentage': bin['fill_percentage'] ?? 95,
       'status': (bin['fill_percentage'] as num? ?? 0) >= 80 ? 'KRITIS' : 'AMAN',
       'current_volume_liter':
           (((bin['fill_percentage'] as num? ?? 90) / 100) * 120).round(),
       'capacity_liter': 120,
-      'detected_time': bin['updated_text'] ?? '12 mnt lalu',
+      'detected_time': bin['updated_text'] ?? bin['time_ago'] ?? '12 mnt lalu',
       'last_emptied_time': '07:30 WIB',
       'is_online': true,
     };
@@ -356,15 +239,7 @@ class _HomePageState extends State<HomePage> {
     );
 
     if (res != null && mounted) {
-      setState(() {
-        final fill = (res['fill_percentage'] as num?)?.toInt() ?? 0;
-        bin['fill_percentage'] = fill;
-        bin['status'] = res['status'] ?? (fill >= 80 ? 'KRITIS' : 'AMAN');
-        if (fill <= 10) {
-          bin['task_status'] = 'COMPLETED';
-          bin['updated_text'] = 'Baru saja';
-        }
-      });
+      _binStore.updateBin(res);
     }
   }
 
@@ -373,13 +248,6 @@ class _HomePageState extends State<HomePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.lock_rounded, color: Color(0xFFBA1A1A)),
-            SizedBox(width: 8),
-            Text('Pencegahan Bentrokan!'),
-          ],
-        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,16 +300,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _emptyDemoBin(String binId, String name) async {
-    setState(() {
-      final idx = _demoBins.indexWhere((b) => b['id'] == binId);
-      if (idx != -1) {
-        _demoBins[idx]['fill_percentage'] = 5;
-        _demoBins[idx]['status'] = 'AMAN';
-        _demoBins[idx]['task_status'] = 'COMPLETED';
-        _demoBins[idx]['updated_text'] = 'Baru saja';
-      }
-    });
-    _showSuccessDialog('Tugas Diselesaikan', '$name telah ditandai kosong (5%).');
+    _binStore.completeTask(binId);
+    _showSuccessDialog(
+      'Tugas Diselesaikan',
+      '$name telah ditandai kosong (5%).',
+    );
   }
 
   void _showSuccessDialog(String title, String desc) {
@@ -458,7 +321,10 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
                   Text(
                     desc,
@@ -532,7 +398,10 @@ class _HomePageState extends State<HomePage> {
                 ),
                 child: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -586,39 +455,96 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ],
                         ),
-                        // Profile Avatar
-                        InkWell(
-                          onTap: () => setState(() => _currentTabIndex = 2),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: primary.withAlpha(70),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: CircleAvatar(
-                              radius: 15,
-                              backgroundColor: surfaceContainerHigh,
-                              backgroundImage: _profile?['avatar_url'] != null &&
-                                      _profile!['avatar_url'].toString().isNotEmpty
-                                  ? NetworkImage(_profile!['avatar_url'].toString())
-                                  : null,
-                              child: _profile?['avatar_url'] == null ||
-                                      _profile!['avatar_url'].toString().isEmpty
-                                  ? Text(
-                                      _initials(_profile?['name']?.toString()),
-                                      style: const TextStyle(
+                        // Action Buttons: Admin & Profile Avatar
+                        Row(
+                          children: [
+                            // Tombol Admin Kelola Tong
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AdminBinPage(),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: primary.withAlpha(50),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.tune_rounded,
+                                      size: 14,
+                                      color: primary,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Kelola Tong',
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: primary,
                                       ),
-                                    )
-                                  : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 10),
+
+                            // Profile Avatar
+                            InkWell(
+                              onTap: () => setState(() => _currentTabIndex = 2),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: primary.withAlpha(70),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: surfaceContainerHigh,
+                                  backgroundImage:
+                                      _profile?['avatar_url'] != null &&
+                                          _profile!['avatar_url']
+                                              .toString()
+                                              .isNotEmpty
+                                      ? NetworkImage(
+                                          _profile!['avatar_url'].toString(),
+                                        )
+                                      : null,
+                                  child:
+                                      _profile?['avatar_url'] == null ||
+                                          _profile!['avatar_url'].toString().isEmpty
+                                      ? Text(
+                                          _initials(_profile?['name']?.toString()),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: primary,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -627,515 +553,476 @@ class _HomePageState extends State<HomePage> {
               ),
             )
           : null,
-      body: _currentTabIndex == 2
-          ? ProfilePage(
-              initialProfile: _profile,
-              onShiftChanged: _load,
-            )
-          : _currentTabIndex == 1
-              ? NotificationPage(
-                  onTaskClaimed: _load,
-                )
-              : SafeArea(
-                  bottom: false,
-                  child: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: AppConfig.isConfigured ? _binService.stream() : null,
-        builder: (context, snapshot) {
-          final liveBins = snapshot.data;
-          final bins = (liveBins != null && liveBins.isNotEmpty)
-              ? liveBins
-              : _demoBins;
+      body: IndexedStack(
+        index: _currentTabIndex,
+        children: [
+          SafeArea(
+              bottom: false,
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: AppConfig.isConfigured ? _binService.stream() : null,
+                builder: (context, snapshot) {
+                  final liveBins = snapshot.data;
+                  final bins = (liveBins != null && liveBins.isNotEmpty)
+                      ? liveBins
+                      : _demoBins;
 
-          final criticalBins = bins.where((b) {
-            final f = (b['fill_percentage'] as num?)?.toInt() ?? 0;
-            return f >= 80;
-          }).toList();
+                  final criticalBins = bins.where((b) {
+                    final f = (b['fill_percentage'] as num?)?.toInt() ?? 0;
+                    return f >= 80;
+                  }).toList();
 
-          final safeBins = bins.where((b) {
-            final f = (b['fill_percentage'] as num?)?.toInt() ?? 0;
-            return f < 80;
-          }).toList();
+                  final safeBins = bins.where((b) {
+                    final f = (b['fill_percentage'] as num?)?.toInt() ?? 0;
+                    return f < 80;
+                  }).toList();
 
-          final totalCount = bins.length;
-          final criticalCount = criticalBins.length;
-          final safeCount = safeBins.length;
+                  final totalCount = bins.length;
+                  final criticalCount = criticalBins.length;
+                  final safeCount = safeBins.length;
 
-          return RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                // 1. Sapaan Petugas & Header Ringkas (Stitch Style)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Selamat datang,',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _profile?['name']?.toString() ?? 'Budi Santoso',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: onSurface,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.badge_outlined,
-                                  size: 14,
-                                  color: primary,
-                                ),
-                                SizedBox(width: 5),
-                                Text(
-                                  'Petugas Kebersihan Kampus UIM',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: onSurfaceVariant,
+                  return RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        // 1. Sapaan Petugas & Header Ringkas (Stitch Style)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Selamat datang,',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: secondaryContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.recycling_rounded,
-                          size: 26,
-                          color: onSecondaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // 2. KARTU RINGKASAN UTAMA: 3-Second Glance Metric Grid
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0A000000),
-                        blurRadius: 16,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(
-                                Icons.analytics_outlined,
-                                size: 19,
-                                color: primary,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _profile?['name']?.toString() ??
+                                        'Budi Santoso',
+                                    style: const TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: onSurface,
+                                      letterSpacing: -0.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.badge_outlined,
+                                          size: 14,
+                                          color: primary,
+                                        ),
+                                        SizedBox(width: 5),
+                                        Text(
+                                          'Petugas Kebersihan Kampus UIM',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Kondisi Tempat Sampah',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: onSurface,
+                            ),
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: const BoxDecoration(
+                                color: secondaryContainer,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.recycling_rounded,
+                                  size: 26,
+                                  color: onSecondaryContainer,
                                 ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 2. KARTU RINGKASAN UTAMA: 3-Second Glance Metric Grid
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0A000000),
+                                blurRadius: 16,
+                                offset: Offset(0, 3),
                               ),
                             ],
                           ),
-                          Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.analytics_outlined,
+                                        size: 19,
+                                        color: primary,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Kondisi Tempat Sampah',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: const BoxDecoration(
+                                          color: primaryContainer,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      const Text(
+                                        'Realtime',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+
+                              // Tiga Metrik Berdampingan
+                              Row(
+                                children: [
+                                  // Total Bin
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: surfaceContainerLow,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            '$totalCount',
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.bold,
+                                              color: onSurface,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Text(
+                                            'Total Bin',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+
+                                  // Perlu Aksi
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: errorContainer,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            '$criticalCount',
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w800,
+                                              color: errorColor,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Text(
+                                            'Perlu Aksi',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: errorColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+
+                                  // Aman
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: secondaryContainer,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            '$safeCount',
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.bold,
+                                              color: onSecondaryContainer,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Text(
+                                            'Aman',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: onSecondaryContainer,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // 3. BANNER MOTIVASI RINGKAS (MOMENT OF DELIGHT)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD3FFD5),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
                             children: [
                               Container(
-                                width: 7,
-                                height: 7,
+                                width: 32,
+                                height: 32,
                                 decoration: const BoxDecoration(
                                   color: primaryContainer,
                                   shape: BoxShape.circle,
                                 ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.verified_rounded,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    text: 'Kerja hebat, Pak Budi! Hanya ',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF005323),
+                                      height: 1.3,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: '$criticalCount tong',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: primary,
+                                        ),
+                                      ),
+                                      const TextSpan(
+                                        text: ' tersisa untuk diselesaikan pagi ini.',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // 4. DAFTAR TEMPAT SAMPAH KAMPUS
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                  'Daftar Tempat Sampah Kampus',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                    color: onSurface,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: criticalCount > 0
+                                        ? errorColor
+                                        : primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '$totalCount Unit',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Prioritas pengosongan dan pemantauan kapasitas sensor IoT.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Render semua tong sampah secara langsung
+                        if (bins.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 30),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Column(
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: 48,
+                                  color: primaryContainer,
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  'Tidak Ada Tempat Sampah',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          ...bins.map(
+                            (bin) => _buildStitchBinCard(bin),
+                          ),
+
+                        // 6. Tugas Khusus dari Server (Jika Ada)
+                        if (_taskList.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          Row(
+                            children: [
                               const Text(
-                                'Realtime',
+                                'Tugas Penjemputan',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '(${_taskList.length})',
+                                style: const TextStyle(
+                                  fontSize: 13,
                                   color: onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
+                          const SizedBox(height: 10),
+                          ..._taskList.map(_taskTile),
                         ],
-                      ),
-                      const SizedBox(height: 14),
 
-                      // Tiga Metrik Berdampingan
-                      Row(
-                        children: [
-                          // Total Bin
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    '$totalCount',
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: onSurface,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Total Bin',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-
-                          // Perlu Aksi
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: errorContainer,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    '$criticalCount',
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w800,
-                                      color: errorColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Perlu Aksi',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: errorColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-
-                          // Aman
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: secondaryContainer,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    '$safeCount',
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: onSecondaryContainer,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Aman',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: onSecondaryContainer,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // 3. BANNER MOTIVASI RINGKAS (MOMENT OF DELIGHT)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD3FFD5),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: const BoxDecoration(
-                          color: primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.verified_rounded,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'Kerja hebat, Pak Budi! Hanya ',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF005323),
-                              height: 1.3,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '$criticalCount tong',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: primary,
-                                ),
-                              ),
-                              const TextSpan(
-                                text: ' tersisa untuk diselesaikan pagi ini.',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 22),
-
-                // 4. BAGIAN PRIORITAS UTAMA: Perlu Ditangani Sekarang
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Perlu Ditangani Sekarang',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: onSurface,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: const BoxDecoration(
-                            color: errorColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Text(
-                              '$criticalCount',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
+                        const SizedBox(height: 32),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Prioritas pengosongan berdasarkan kapasitas sensor IoT.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Daftar Kartu Bin Kritis
-                if (criticalBins.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 30),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Column(
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 48,
-                          color: primaryContainer,
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          'Semua Beres!',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        Text(
-                          'Tidak ada tong sampah berkategori kritis saat ini.',
-                          style: TextStyle(fontSize: 12, color: onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  ...criticalBins.map((bin) => _buildStitchBinCard(bin)),
-
-                const SizedBox(height: 16),
-
-                // 5. BAGIAN LIHAT SEMUA BIN KAMPUS
-                InkWell(
-                  onTap: () {
-                    setState(() => _showAllBins = !_showAllBins);
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    height: 56,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.format_list_bulleted_rounded,
-                              size: 20,
-                              color: primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              _showAllBins
-                                  ? 'Sembunyikan Daftar Lainnya'
-                                  : 'Lihat Semua (12 Bin Kampus)',
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Icon(
-                          _showAllBins
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.chevron_right_rounded,
-                          color: onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                if (_showAllBins) ...[
-                  const SizedBox(height: 12),
-                  ...safeBins.map((bin) => _buildStitchBinCard(bin)),
-                ],
-
-                // 6. Tugas Khusus dari Server (Jika Ada)
-                if (_taskList.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      const Text(
-                        'Tugas Penjemputan',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: onSurface,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '(${_taskList.length})',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ..._taskList.map(_taskTile),
-                ],
-
-                const SizedBox(height: 32),
-              ],
+                  );
+                },
+              ),
             ),
-          );
-        },
-      ),
-    ),
+            NotificationPage(onTaskClaimed: _load),
+            ProfilePage(
+              initialProfile: _profile,
+              onProfileUpdated: (updated) {
+                setState(() => _profile = updated);
+              },
+              onShiftChanged: _load,
+            ),
+          ],
+        ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -1162,7 +1049,7 @@ class _HomePageState extends State<HomePage> {
                 _buildNavItem(
                   icon: Icons.notifications_none_rounded,
                   label: 'Notifikasi',
-                  badgeText: '3',
+                  badgeText: '${_binStore.totalCount}',
                   isSelected: _currentTabIndex == 1,
                   onTap: () {
                     setState(() => _currentTabIndex = 1);
@@ -1256,23 +1143,31 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildStitchBinCard(Map<String, dynamic> bin) {
     final fill = (bin['fill_percentage'] as num?)?.toInt() ?? 0;
-    final isUrgent = fill >= 80;
-    final isLockedByOther = bin['task_status'] == 'LOCKED_BY_OTHER';
-    final isLockedByMe = bin['task_status'] == 'LOCKED_BY_ME';
-    final isWaiting = bin['task_status'] == 'WAITING' || bin['task_status'] == null;
+    final isCompleted = bin['task_status'] == 'COMPLETED' || fill <= 10;
+    final isUrgent = fill >= 80 && !isCompleted;
+    final isLockedByOther =
+        bin['task_status'] == 'LOCKED_BY_OTHER' && !isCompleted;
+    final isLockedByMe = bin['task_status'] == 'LOCKED_BY_ME' && !isCompleted;
+    final isWaiting =
+        (bin['task_status'] == 'WAITING' || bin['task_status'] == null) &&
+            !isCompleted;
 
     // Card border / accent styling persis notification_page.dart
-    final Color cardBorder = isLockedByOther
-        ? const Color(0xFFFFD54F) // Amber border when locked by other
-        : isUrgent
-            ? const Color(0xFFFFCDD2) // Red tint border when urgent
-            : const Color(0xFFE2E7FF); // Soft blue border
+    final Color cardBorder = isCompleted
+        ? const Color(0xFFA3E7C9) // Green border when completed
+        : isLockedByOther
+            ? const Color(0xFFFFD54F) // Amber border when locked by other
+            : isUrgent
+                ? const Color(0xFFFFCDD2) // Red tint border when urgent
+                : const Color(0xFFE2E7FF); // Soft blue border
 
-    final Color accentColor = isLockedByOther
-        ? const Color(0xFF6F7A6E)
-        : isUrgent
-            ? const Color(0xFFBA1A1A)
-            : const Color(0xFF15803D);
+    final Color accentColor = isCompleted
+        ? const Color(0xFF00652C)
+        : isLockedByOther
+            ? const Color(0xFF6F7A6E)
+            : isUrgent
+                ? const Color(0xFFBA1A1A)
+                : const Color(0xFF15803D);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1288,13 +1183,15 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+      child: AbsorbPointer(
+        absorbing: isLockedByOther,
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _openBinDetail(bin),
-          child: Padding(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: isLockedByOther ? null : () => _openBinDetail(bin),
+            child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1311,10 +1208,10 @@ class _HomePageState extends State<HomePage> {
                         color: isLockedByOther
                             ? const Color(0xFFF2F3FF)
                             : isLockedByMe
-                                ? const Color(0xFFFFECEB)
-                                : isUrgent
-                                    ? const Color(0xFFFFECEB)
-                                    : const Color(0xFFD3FFD5),
+                            ? const Color(0xFFFFECEB)
+                            : isUrgent
+                            ? const Color(0xFFFFECEB)
+                            : const Color(0xFFD3FFD5),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
@@ -1322,14 +1219,14 @@ class _HomePageState extends State<HomePage> {
                           isLockedByOther
                               ? Icons.lock_outline_rounded
                               : isUrgent
-                                  ? Icons.delete_outline_rounded
-                                  : Icons.recycling_rounded,
+                              ? Icons.delete_outline_rounded
+                              : Icons.recycling_rounded,
                           size: 22,
                           color: isLockedByOther
                               ? const Color(0xFF6F7A6E)
                               : isUrgent
-                                  ? const Color(0xFFBA1A1A)
-                                  : const Color(0xFF00652C),
+                              ? const Color(0xFFBA1A1A)
+                              : const Color(0xFF00652C),
                         ),
                       ),
                     ),
@@ -1356,7 +1253,37 @@ class _HomePageState extends State<HomePage> {
                             spacing: 6,
                             runSpacing: 4,
                             children: [
-                              if (isLockedByOther)
+                              if (isCompleted)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD3FFD5),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 11,
+                                        color: Color(0xFF00652C),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Selesai Dikosongkan',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF00652C),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (isLockedByOther)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -1525,15 +1452,27 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 12),
 
-                // Meter Progress Bar (height 6dp persis notification_page)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: fill / 100,
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFFF2F3FF),
-                    valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-                  ),
+                // Meter Progress Bar dengan Animasi Penurunan Volume Halus
+                TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 1000),
+                  curve: Curves.easeOutCubic,
+                  tween: Tween<double>(begin: fill / 100, end: fill / 100),
+                  builder: (context, animValue, _) {
+                    final barColor = animValue >= 0.8
+                        ? const Color(0xFFBA1A1A)
+                        : animValue >= 0.7
+                            ? const Color(0xFFC34500)
+                            : const Color(0xFF15803D);
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: animValue,
+                        minHeight: 6,
+                        backgroundColor: const Color(0xFFF2F3FF),
+                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
 
@@ -1586,119 +1525,138 @@ class _HomePageState extends State<HomePage> {
                 // Tombol Aksi (Persis notification_page.dart)
                 SizedBox(
                   height: 46,
-                  child: isLockedByOther
-                      ? InkWell(
-                          onTap: () => _showCollisionDialog(
-                            bin['code_name'] ?? 'Tong Sampah',
-                            bin['locked_by'] ?? 'Petugas Lain',
+                  child: isCompleted
+                      ? Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD3FFD5),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5E7EB),
-                              borderRadius: BorderRadius.circular(12),
+                          child: const Center(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 18,
+                                  color: Color(0xFF00652C),
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Sudah Dikosongkan (Kapasitas 5%)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF00652C),
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: Center(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.lock_rounded,
-                                    size: 16,
+                          ),
+                        )
+                      : isLockedByOther
+                      ? Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE5E7EB),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.lock_rounded,
+                                  size: 16,
+                                  color: Color(0xFF6B7280),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Ditugaskan kepada ${bin['locked_by']}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
                                     color: Color(0xFF6B7280),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Ditugaskan kepada ${bin['locked_by']}',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF6B7280),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         )
                       : isLockedByMe
-                          ? ElevatedButton.icon(
-                              onPressed: () => _emptyDemoBin(
-                                bin['id'] as String,
-                                bin['code_name'] as String,
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF006C4A),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 18,
-                              ),
-                              label: const Text(
-                                'Tandai Selesai Dikosongkan',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )
-                          : (isUrgent && isWaiting)
-                              ? ElevatedButton.icon(
-                                  onPressed: () => _claimBinTask(bin),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF15803D),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.bookmark_add_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text(
-                                    'Ambil Tugas',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                )
-                              : ElevatedButton.icon(
-                                  onPressed: () => _openBinDetail(bin),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFEAEDFF),
-                                    foregroundColor: const Color(0xFF131B2E),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.visibility_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text(
-                                    'Pantau Tong Ini',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
+                      ? ElevatedButton.icon(
+                          onPressed: () => _emptyDemoBin(
+                            bin['id'] as String,
+                            bin['code_name'] as String,
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF006C4A),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Tandai Selesai Dikosongkan',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        )
+                      : (isUrgent && isWaiting)
+                      ? ElevatedButton.icon(
+                          onPressed: () => _claimBinTask(bin),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF15803D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.bookmark_add_outlined,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Ambil Tugas',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        )
+                      : ElevatedButton.icon(
+                          onPressed: () => _openBinDetail(bin),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFEAEDFF),
+                            foregroundColor: const Color(0xFF131B2E),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.visibility_outlined, size: 18),
+                          label: const Text(
+                            'Pantau Tong Ini',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   void _showProfileBottomSheet() {
@@ -1768,7 +1726,10 @@ class _HomePageState extends State<HomePage> {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Keluar Akun', style: TextStyle(color: Colors.red)),
+                title: const Text(
+                  'Keluar Akun',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _logout();
@@ -1796,8 +1757,8 @@ class _HomePageState extends State<HomePage> {
     final color = priority == 'URGENT'
         ? Colors.red
         : priority == 'WARNING'
-            ? Colors.orange
-            : const Color(0xFF15803D);
+        ? Colors.orange
+        : const Color(0xFF15803D);
 
     Widget action;
     if (status == 'WAITING') {
@@ -1806,7 +1767,9 @@ class _HomePageState extends State<HomePage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF15803D),
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: const Text('Ambil'),
       );
@@ -1816,7 +1779,9 @@ class _HomePageState extends State<HomePage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF006C4A),
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: const Text('Selesai'),
       );
@@ -1848,15 +1813,17 @@ class _HomePageState extends State<HomePage> {
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () {
-            final binMap = bin ?? {
-              'id': task['bin_id'] ?? task['id'],
-              'code_name': task['bin_id'] ?? 'Tong TB',
-              'building': task['note'] ?? 'Kampus UIM',
-              'location_detail': 'Kampus UIM',
-              'category': 'Umum',
-              'fill_percentage': 90,
-              'status': 'KRITIS',
-            };
+            final binMap =
+                bin ??
+                {
+                  'id': task['bin_id'] ?? task['id'],
+                  'code_name': task['bin_id'] ?? 'Tong TB',
+                  'building': task['note'] ?? 'Kampus UIM',
+                  'location_detail': 'Kampus UIM',
+                  'category': 'Umum',
+                  'fill_percentage': 90,
+                  'status': 'KRITIS',
+                };
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => BinDetailPage(bin: binMap)),
@@ -1876,7 +1843,10 @@ class _HomePageState extends State<HomePage> {
                         bin?['code_name']?.toString() ??
                             task['bin_id']?.toString() ??
                             '-',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                     action,
@@ -1885,12 +1855,18 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 6),
                 Text(
                   task['note']?.toString() ?? 'Tugas pengosongan tong kampus',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF3F493F)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF3F493F),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '${task['id']} • ${bin?['building'] ?? 'Kampus UIM'}',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF6F7A6E)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF6F7A6E),
+                  ),
                 ),
               ],
             ),

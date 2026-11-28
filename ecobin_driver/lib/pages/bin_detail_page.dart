@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../services/bin_store.dart';
 import '../services/supabase_client.dart';
 import '../services/task_service.dart';
 
@@ -49,9 +50,11 @@ class _BinDetailPageState extends State<BinDetailPage> {
         _bin['fill_percentage'] = 5;
         _bin['current_volume_liter'] = 6;
         _bin['status'] = 'AMAN';
+        _bin['task_status'] = 'COMPLETED';
         _bin['last_emptied_time'] = 'Baru saja';
         _isUpdating = false;
       });
+      BinStore.instance.updateBin(_bin);
       _showSuccessDialog(
         'Berhasil Dikosongkan!',
         '${_bin['code_name']} telah diperbarui menjadi kapasitas 5% (Aman).',
@@ -71,10 +74,13 @@ class _BinDetailPageState extends State<BinDetailPage> {
       if (!mounted) return;
       setState(() {
         _bin['fill_percentage'] = 5;
+        _bin['current_volume_liter'] = 6;
         _bin['status'] = 'AMAN';
+        _bin['task_status'] = 'COMPLETED';
         _bin['last_emptied_time'] = 'Baru saja';
         _isUpdating = false;
       });
+      BinStore.instance.updateBin(_bin);
       _showSuccessDialog(
         'Berhasil Dikosongkan!',
         'Data IoT telah diperbarui ke database Supabase.',
@@ -498,7 +504,31 @@ class _BinDetailPageState extends State<BinDetailPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
+
+                  // Meter Progress Bar dengan Animasi Penurunan Volume Halus
+                  TweenAnimationBuilder<double>(
+                    duration: const Duration(milliseconds: 1000),
+                    curve: Curves.easeOutCubic,
+                    tween: Tween<double>(begin: fill / 100, end: fill / 100),
+                    builder: (context, animValue, _) {
+                      final barColor = animValue >= 0.8
+                          ? const Color(0xFFBA1A1A)
+                          : animValue >= 0.7
+                              ? const Color(0xFFC34500)
+                              : const Color(0xFF15803D);
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: animValue,
+                          minHeight: 7,
+                          backgroundColor: const Color(0xFFF2F3FF),
+                          valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
                   const Divider(color: Color(0xFFEEF2F6), height: 1),
                   const SizedBox(height: 18),
 
@@ -529,32 +559,47 @@ class _BinDetailPageState extends State<BinDetailPage> {
                           ),
                         ],
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          // Level Volume Sampah di dalam Tabung
-                          Expanded(
-                            child: Container(
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: isCritical
-                                    ? const Color(0xFFBA1A1A)
-                                    : const Color(0xFF15803D),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                isCritical ? 'PENUH' : 'AMAN',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.5,
-                                  fontSize: 13,
+                      child: TweenAnimationBuilder<double>(
+                        duration: const Duration(milliseconds: 1000),
+                        curve: Curves.easeOutCubic,
+                        tween: Tween<double>(begin: fill / 100, end: fill / 100),
+                        builder: (context, animValue, _) {
+                          final isCrit = animValue >= 0.8;
+                          final isWarn = animValue >= 0.7;
+                          final barColor = isCrit
+                              ? const Color(0xFFBA1A1A)
+                              : isWarn
+                                  ? const Color(0xFFC34500)
+                                  : const Color(0xFF15803D);
+
+                          return Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: animValue.clamp(0.08, 1.0),
+                              widthFactor: 1.0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: barColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  isCrit
+                                      ? 'PENUH'
+                                      : isWarn
+                                          ? 'WASPADA'
+                                          : 'AMAN',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.5,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -723,10 +768,18 @@ class _BinDetailPageState extends State<BinDetailPage> {
           child: SizedBox(
             height: 52,
             child: ElevatedButton(
-              onPressed: _isUpdating ? null : _confirmEmpty,
+              onPressed: (_isUpdating || _bin['task_status'] == 'LOCKED_BY_OTHER')
+                  ? null
+                  : _confirmEmpty,
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
+                backgroundColor: _bin['task_status'] == 'LOCKED_BY_OTHER'
+                    ? const Color(0xFFE5E7EB)
+                    : primary,
+                foregroundColor: _bin['task_status'] == 'LOCKED_BY_OTHER'
+                    ? const Color(0xFF6B7280)
+                    : Colors.white,
+                disabledBackgroundColor: const Color(0xFFE5E7EB),
+                disabledForegroundColor: const Color(0xFF6B7280),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -741,24 +794,39 @@ class _BinDetailPageState extends State<BinDetailPage> {
                         strokeWidth: 2.5,
                       ),
                     )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 22,
+                  : _bin['task_status'] == 'LOCKED_BY_OTHER'
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.lock_rounded, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Ditugaskan kepada ${_bin['locked_by'] ?? 'Petugas Lain'}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 22,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Konfirmasi Selesai Dikosongkan',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Konfirmasi Selesai Dikosongkan',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ],
-                    ),
             ),
           ),
         ),

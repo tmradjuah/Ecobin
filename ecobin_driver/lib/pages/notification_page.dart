@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../services/bin_store.dart';
 import '../services/supabase_client.dart';
 import '../services/task_service.dart';
 import 'bin_detail_page.dart';
@@ -16,81 +17,44 @@ class NotificationPage extends StatefulWidget {
 
 class _NotificationPageState extends State<NotificationPage> {
   final _taskService = TaskService();
+  final _binStore = BinStore.instance;
 
   // Active filter chip: 0: Semua (3), 1: Bisa Diambil, 2: Tugas Saya, 3: Terkunci
   int _selectedFilter = 0;
 
-  // Task simulation state
-  late List<Map<String, dynamic>> _tasks;
+  List<Map<String, dynamic>> get _tasks => _binStore.bins;
 
   @override
   void initState() {
     super.initState();
-    _initTasks();
+    _binStore.addListener(_onStoreChanged);
   }
 
-  void _initTasks() {
-    _tasks = [
-      {
-        'id': 'TSK-001',
-        'bin_id': 'TS-001',
-        'bin_name': 'Kantin Utama – Area Barat',
-        'location': 'Lantai 1 (Lobby Depan)',
-        'category': 'Organik',
-        'fill_percentage': 95,
-        'priority': 'URGENT',
-        'time_ago': '12 mnt lalu',
-        'status': 'WAITING', // WAITING, LOCKED_BY_ME, LOCKED_BY_OTHER
-        'locked_by': null,
-        'locked_code': null,
-        'locked_time': null,
-      },
-      {
-        'id': 'TSK-002',
-        'bin_id': 'TS-002',
-        'bin_name': 'Gedung A – Lantai 1',
-        'location': 'Lantai 1 (Lobby)',
-        'category': 'Anorganik & Plastik',
-        'fill_percentage': 92,
-        'priority': 'URGENT',
-        'time_ago': '18 mnt lalu',
-        'status': 'LOCKED_BY_OTHER',
-        'locked_by': 'Ahmad Fauzi',
-        'locked_code': 'PTG-02',
-        'locked_time': '10:15 WIB (5 menit lalu)',
-      },
-      {
-        'id': 'TSK-003',
-        'bin_id': 'TS-003',
-        'bin_name': 'Gedung B – Perpustakaan',
-        'location': 'Lantai 2',
-        'category': 'Kertas & Plastik',
-        'fill_percentage': 82,
-        'priority': 'WARNING',
-        'time_ago': '35 mnt lalu',
-        'status': 'WAITING',
-        'locked_by': null,
-        'locked_code': null,
-        'locked_time': null,
-      },
-    ];
+  @override
+  void dispose() {
+    _binStore.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _claimTask(Map<String, dynamic> task) async {
-    if (task['status'] == 'LOCKED_BY_OTHER') {
-      _showCollisionDialog(
-        task['bin_name'],
-        task['locked_by'] ?? 'Petugas Lain',
-      );
+    final binId = (task['bin_id'] ?? task['id']).toString();
+    final binName = (task['bin_name'] ?? task['code_name']).toString();
+    final taskStatus = task['task_status'] ?? task['status'];
+
+    if (taskStatus == 'LOCKED_BY_OTHER') {
       return;
     }
 
-    if (AppConfig.isConfigured) {
+    if (AppConfig.isConfigured && task['task_id'] != null) {
       try {
-        final result = await _taskService.claim(task['id']);
+        final result = await _taskService.claim(task['task_id'].toString());
         if (result['code'] == 'TASK_ALREADY_LOCKED') {
           _showCollisionDialog(
-            task['bin_name'],
+            binName,
             'Petugas lain',
           );
           return;
@@ -98,32 +62,45 @@ class _NotificationPageState extends State<NotificationPage> {
       } catch (_) {}
     }
 
-    setState(() {
-      task['status'] = 'LOCKED_BY_ME';
-      task['locked_by'] = 'Budi Santoso';
-    });
-
+    _binStore.claimTask(binId);
     widget.onTaskClaimed?.call();
 
     _showToast(
       'Tugas Berhasil Diambil!',
-      'Anda resmi mengunci ${task['bin_name']} (Atomic Lock Aktif).',
+      'Anda resmi mengunci $binName (Atomic Lock Aktif).',
+    );
+  }
+
+  void _completeTask(Map<String, dynamic> task) {
+    final binId = (task['bin_id'] ?? task['id']).toString();
+    final binName = (task['bin_name'] ?? task['code_name']).toString();
+
+    _binStore.completeTask(binId);
+    widget.onTaskClaimed?.call();
+
+    _showToast(
+      'Tugas Berhasil Diselesaikan!',
+      '$binName telah dikosongkan (kapasitas turun ke 5%).',
     );
   }
 
   void _openBinDetail(Map<String, dynamic> task) async {
+    final taskStatus = task['task_status'] ?? task['status'];
+    if (taskStatus == 'LOCKED_BY_OTHER') return;
+
     final binData = {
       'id': task['bin_id'] ?? task['id'] ?? 'TS-001',
-      'code_name': task['bin_name'] ?? 'Tong Kampus',
-      'building': task['location'] ?? 'Kampus UIM',
-      'location_detail': task['location'] ?? 'Lantai 1',
+      'code_name': task['bin_name'] ?? task['code_name'] ?? 'Tong Kampus',
+      'building': task['building'] ?? task['location'] ?? 'Kampus UIM',
+      'location_detail':
+          task['location_detail'] ?? task['location'] ?? 'Lantai 1',
       'category': task['category'] ?? 'Organik',
       'fill_percentage': task['fill_percentage'] ?? 95,
       'status': (task['fill_percentage'] as num? ?? 0) >= 80 ? 'KRITIS' : 'AMAN',
       'current_volume_liter':
           (((task['fill_percentage'] as num? ?? 90) / 100) * 120).round(),
       'capacity_liter': 120,
-      'detected_time': task['time_ago'] ?? '12 mnt lalu',
+      'detected_time': task['time_ago'] ?? task['updated_text'] ?? '12 mnt lalu',
       'last_emptied_time': '07:30 WIB',
       'is_online': true,
     };
@@ -134,15 +111,7 @@ class _NotificationPageState extends State<NotificationPage> {
     );
 
     if (res != null && mounted) {
-      setState(() {
-        final fill = (res['fill_percentage'] as num?)?.toInt() ?? 0;
-        task['fill_percentage'] = fill;
-        if (fill <= 10) {
-          task['status'] = 'COMPLETED';
-          task['priority'] = 'NORMAL';
-          task['time_ago'] = 'Baru saja';
-        }
-      });
+      _binStore.updateBin(res);
       widget.onTaskClaimed?.call();
     }
   }
@@ -183,14 +152,14 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              setState(() {
-                _tasks[0]['status'] = 'LOCKED_BY_OTHER';
-                _tasks[0]['locked_by'] = 'Ahmad Fauzi';
-                _tasks[0]['locked_code'] = 'PTG-02';
-                _tasks[0]['locked_time'] = 'Baru saja';
-              });
+              final target = _binStore.bins.first;
+              _binStore.lockByOtherDemo(
+                target['id'].toString(),
+                'Ahmad Fauzi',
+                'PTG-02',
+              );
               _showCollisionDialog(
-                _tasks[0]['bin_name'],
+                (target['bin_name'] ?? target['code_name']).toString(),
                 'Ahmad Fauzi (PTG-02)',
               );
             },
@@ -315,25 +284,35 @@ class _NotificationPageState extends State<NotificationPage> {
     const errorContainer = Color(0xFFFFDAD6);
     const tertiaryContainer = Color(0xFFC34500);
 
+    final taskStatusOf =
+        (Map<String, dynamic> t) => (t['task_status'] ?? t['status'])?.toString();
+
     final myTasksCount =
-        _tasks.where((t) => t['status'] == 'LOCKED_BY_ME').length;
+        _tasks.where((t) => taskStatusOf(t) == 'LOCKED_BY_ME').length;
 
     // Filter tasks
     List<Map<String, dynamic>> displayedTasks = _tasks;
     if (_selectedFilter == 1) {
-      displayedTasks = _tasks.where((t) => t['status'] == 'WAITING').toList();
+      displayedTasks =
+          _tasks.where((t) => taskStatusOf(t) == 'WAITING').toList();
     } else if (_selectedFilter == 2) {
       displayedTasks =
-          _tasks.where((t) => t['status'] == 'LOCKED_BY_ME').toList();
+          _tasks.where((t) => taskStatusOf(t) == 'LOCKED_BY_ME').toList();
     } else if (_selectedFilter == 3) {
       displayedTasks =
-          _tasks.where((t) => t['status'] == 'LOCKED_BY_OTHER').toList();
+          _tasks.where((t) => taskStatusOf(t) == 'LOCKED_BY_OTHER').toList();
     }
 
-    final urgentTasks =
-        displayedTasks.where((t) => t['priority'] == 'URGENT').toList();
-    final warningTasks =
-        displayedTasks.where((t) => t['priority'] == 'WARNING').toList();
+    final urgentTasks = displayedTasks
+        .where((t) =>
+            t['priority'] == 'URGENT' && taskStatusOf(t) != 'COMPLETED')
+        .toList();
+    final warningTasks = displayedTasks
+        .where((t) =>
+            t['priority'] == 'WARNING' && taskStatusOf(t) != 'COMPLETED')
+        .toList();
+    final completedTasks =
+        displayedTasks.where((t) => taskStatusOf(t) == 'COMPLETED').toList();
 
     return Scaffold(
       backgroundColor: surfaceColor,
@@ -364,27 +343,14 @@ class _NotificationPageState extends State<NotificationPage> {
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Notifikasi & Tugas',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: onSurface,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Pencegahan Bentrokan Penjemputan',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Notifikasi & Tugas',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: onSurface,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -415,59 +381,7 @@ class _NotificationPageState extends State<NotificationPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-
-              // --- 2. BANNER SLA: 1 TONG = 1 TUGAS = 1 PETUGAS ---
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F8F0),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFA3E7C9)),
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.verified_user_outlined,
-                          size: 16,
-                          color: primary,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          '1 Tong = 1 Tugas = 1 Petugas',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    InkWell(
-                      onTap: () {
-                        setState(() => _selectedFilter = 2);
-                      },
-                      child: Text(
-                        'Lihat Tugas Saya ($myTasksCount)',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: primary,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
               // --- 3. FILTER CHIP HORIZONTAL ---
               SingleChildScrollView(
@@ -484,7 +398,7 @@ class _NotificationPageState extends State<NotificationPage> {
                     const SizedBox(width: 8),
                     _buildFilterChip(
                       2,
-                      'Tugas Saya',
+                      'Tugas Saya ($myTasksCount)',
                       const Color(0xFF1976D2),
                     ),
                     const SizedBox(width: 8),
@@ -591,6 +505,54 @@ class _NotificationPageState extends State<NotificationPage> {
                 ),
                 const SizedBox(height: 10),
                 ...warningTasks.map((t) => _buildTaskNotificationCard(t)),
+                const SizedBox(height: 18),
+              ],
+
+              // --- SEKSI SELESAI DIKOSONGKAN ---
+              if (completedTasks.isNotEmpty) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          'SELESAI DIKOSONGKAN',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: primary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD3FFD5),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'SELESAI',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      'Kondisi Aman (5%)',
+                      style: TextStyle(fontSize: 11, color: outline),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...completedTasks.map((t) => _buildTaskNotificationCard(t)),
                 const SizedBox(height: 18),
               ],
 
@@ -721,17 +683,34 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   Widget _buildTaskNotificationCard(Map<String, dynamic> task) {
-    final isUrgent = task['priority'] == 'URGENT';
-    final isLockedByOther = task['status'] == 'LOCKED_BY_OTHER';
-    final isLockedByMe = task['status'] == 'LOCKED_BY_ME';
-    final fill = task['fill_percentage'] as int;
+    final taskStatus =
+        (task['task_status'] ?? task['status'])?.toString() ?? 'WAITING';
+    final isCompleted = taskStatus == 'COMPLETED' ||
+        (task['fill_percentage'] as num? ?? 100) <= 10;
+    final isUrgent =
+        (task['fill_percentage'] as num? ?? 0) >= 80 && !isCompleted;
+    final isLockedByOther = taskStatus == 'LOCKED_BY_OTHER' && !isCompleted;
+    final isLockedByMe = taskStatus == 'LOCKED_BY_ME' && !isCompleted;
+    final fill = (task['fill_percentage'] as num?)?.toInt() ?? 0;
+    final binName =
+        (task['bin_name'] ?? task['code_name'] ?? 'Tong Sampah').toString();
+    final locationText = (task['location'] ??
+            task['location_detail'] ??
+            task['building'] ??
+            'Kampus UIM')
+        .toString();
+    final binId = (task['bin_id'] ?? task['id'] ?? 'TS-001').toString();
+    final timeAgo =
+        (task['time_ago'] ?? task['updated_text'] ?? 'Baru saja').toString();
 
     // Card border / accent styling
-    Color cardBorder = isLockedByOther
-        ? const Color(0xFFFFD54F) // Amber border when locked by other
-        : isUrgent
-            ? const Color(0xFFFFCDD2) // Red tint border when urgent
-            : const Color(0xFFFFE082); // Amber warning
+    Color cardBorder = isCompleted
+        ? const Color(0xFFA3E7C9) // Green border when completed
+        : isLockedByOther
+            ? const Color(0xFFFFD54F) // Amber border when locked by other
+            : isUrgent
+                ? const Color(0xFFFFCDD2) // Red tint border when urgent
+                : const Color(0xFFFFE082); // Amber warning
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -747,13 +726,15 @@ class _NotificationPageState extends State<NotificationPage> {
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+      child: AbsorbPointer(
+        absorbing: isLockedByOther,
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _openBinDetail(task),
-          child: Padding(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: isLockedByOther ? null : () => _openBinDetail(task),
+            child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -798,7 +779,7 @@ class _NotificationPageState extends State<NotificationPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      task['bin_name'],
+                      binName,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -813,7 +794,37 @@ class _NotificationPageState extends State<NotificationPage> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        if (isLockedByOther)
+                        if (isCompleted)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD3FFD5),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 11,
+                                  color: Color(0xFF00652C),
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Selesai Dikosongkan',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF00652C),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (isLockedByOther)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -894,17 +905,17 @@ class _NotificationPageState extends State<NotificationPage> {
                           ),
 
                         Text(
-                          '$fill% ${isUrgent ? 'penuh' : 'hampir penuh'}',
+                          '$fill% ${isUrgent ? 'penuh' : 'kapasitas'}',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
                             color: isUrgent
                                 ? const Color(0xFFBA1A1A)
-                                : const Color(0xFFC34500),
+                                : const Color(0xFF00652C),
                           ),
                         ),
                         Text(
-                          '• ${task['time_ago']}',
+                          '• $timeAgo',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF6F7A6E),
@@ -924,7 +935,7 @@ class _NotificationPageState extends State<NotificationPage> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          task['location'],
+                          locationText,
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF6F7A6E),
@@ -944,7 +955,7 @@ class _NotificationPageState extends State<NotificationPage> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  task['bin_id'],
+                  binId,
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -956,17 +967,27 @@ class _NotificationPageState extends State<NotificationPage> {
           ),
           const SizedBox(height: 12),
 
-          // Meter Progress Bar (height 6dp)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: fill / 100,
-              minHeight: 6,
-              backgroundColor: const Color(0xFFF2F3FF),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isUrgent ? const Color(0xFFBA1A1A) : const Color(0xFFC34500),
-              ),
-            ),
+          // Meter Progress Bar dengan Animasi Penurunan Volume Halus
+          TweenAnimationBuilder<double>(
+            duration: const Duration(milliseconds: 1000),
+            curve: Curves.easeOutCubic,
+            tween: Tween<double>(begin: fill / 100, end: fill / 100),
+            builder: (context, animValue, _) {
+              final barColor = animValue >= 0.8
+                  ? const Color(0xFFBA1A1A)
+                  : animValue >= 0.7
+                      ? const Color(0xFFC34500)
+                      : const Color(0xFF15803D);
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: animValue,
+                  minHeight: 6,
+                  backgroundColor: const Color(0xFFF2F3FF),
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
 
@@ -1047,14 +1068,37 @@ class _NotificationPageState extends State<NotificationPage> {
                       ),
                     ),
                   )
+                : isCompleted
+                    ? Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD3FFD5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 18,
+                                color: Color(0xFF00652C),
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Sudah Dikosongkan (Kapasitas 5%)',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00652C),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
                 : isLockedByMe
                     ? ElevatedButton.icon(
-                        onPressed: () {
-                          _showToast(
-                            'Tugas Diselesaikan',
-                            'Tong telah ditandai kosong (5%).',
-                          );
-                        },
+                        onPressed: () => _completeTask(task),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF006C4A),
                           foregroundColor: Colors.white,
@@ -1098,6 +1142,7 @@ class _NotificationPageState extends State<NotificationPage> {
       ),
     ),
   ),
+),
 );
   }
 }
